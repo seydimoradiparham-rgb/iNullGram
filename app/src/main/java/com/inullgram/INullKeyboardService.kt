@@ -276,20 +276,44 @@ class INullKeyboardService : InputMethodService() {
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(2), dp(18), 0)
+            setPadding(dp(12), dp(2), dp(12), 0)
         }
         val globe = TextView(this).apply {
-            text = "◎"
-            textSize = 29f
             gravity = Gravity.CENTER
-            setTextColor(secondaryText)
-            setSvgIcon(this, "globe", 25)
+            setSvgIcon(this, "globe", 24)
             contentDescription = "Switch language"
             setOnClickListener { toggleLanguage() }
         }
         val spacer = View(this)
-        footer.addView(globe, LinearLayout.LayoutParams(dp(48), dp(42)))
+        footer.addView(globe, LinearLayout.LayoutParams(dp(44), dp(42)))
         footer.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
+
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val clipText = if (clipboard.hasPrimaryClip() &&
+            (clipboard.primaryClipDescription?.hasMimeType("text/plain") == true ||
+                clipboard.primaryClipDescription?.hasMimeType("text/html") == true)
+        ) clipboard.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty() else ""
+
+        if (clipText.isNotBlank()) {
+            val paste = TextView(this).apply {
+                gravity = Gravity.CENTER
+                setSvgIcon(this, "paste", 21)
+                contentDescription = "Paste copied text"
+                setOnClickListener {
+                    currentInputConnection?.commitText(clipText, 1)
+                    refreshKeyboard()
+                }
+            }
+            footer.addView(paste, LinearLayout.LayoutParams(dp(42), dp(42)))
+        }
+
+        val hide = TextView(this).apply {
+            gravity = Gravity.CENTER
+            setSvgIcon(this, "hide", 22)
+            contentDescription = "Hide keyboard"
+            setOnClickListener { requestHideSelf(0) }
+        }
+        footer.addView(hide, LinearLayout.LayoutParams(dp(42), dp(42)))
         root.addView(footer, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
         ))
