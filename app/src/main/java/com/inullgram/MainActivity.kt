@@ -55,6 +55,11 @@ private val demoChats = listOf(
     Chat("Family", "See you tomorrow ❤️", "Yesterday", initials = "F", tint = Color(0xFFCE7898))
 )
 
+private val demoArchivedChats = listOf(
+    Chat("Weekend Plans", "You: Let's catch up soon", "Monday", initials = "W", tint = Color(0xFF8D9AA8)),
+    Chat("Old Design Group", "This chat is archived", "Nov 12", initials = "OD", tint = Color(0xFF9A86C8))
+)
+
 private val Blue = Color(0xFF248BDA)
 private val Context.dataStore by preferencesDataStore(name = "inullgram_settings")
 private val themeKey = stringPreferencesKey("theme")
@@ -170,9 +175,11 @@ private fun MainShell(
 @Composable
 private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
     var searchQuery by remember { mutableStateOf("") }
-    val visibleChats = remember(searchQuery) {
-        if (searchQuery.isBlank()) demoChats
-        else demoChats.filter { it.name.contains(searchQuery, ignoreCase = true) || it.message.contains(searchQuery, ignoreCase = true) }
+    var showArchived by remember { mutableStateOf(false) }
+    val sourceChats = if (showArchived) demoArchivedChats else demoChats
+    val visibleChats = remember(searchQuery, showArchived) {
+        if (searchQuery.isBlank()) sourceChats
+        else sourceChats.filter { it.name.contains(searchQuery, ignoreCase = true) || it.message.contains(searchQuery, ignoreCase = true) }
     }
     Column(modifier.fillMaxSize()) {
         Box(
@@ -187,7 +194,7 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
         ) {
             Text("Edit", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp)
             Spacer(Modifier.weight(1f))
-            Text("Chats", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(if (showArchived) "Archived Chats" else "Chats", fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Icon(Icons.Default.Edit, null, tint = MaterialTheme.colorScheme.primary)
         }
@@ -206,6 +213,13 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
                 placeholder = { Text("Search") },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear search")
+                        }
+                    }
+                },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
@@ -216,9 +230,18 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
-            Text("All Chats", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            Text(
+                "All Chats",
+                color = if (!showArchived) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (!showArchived) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier.clickable { showArchived = false }
+            )
             Spacer(Modifier.weight(1f))
-            Text("Archived", color = MaterialTheme.colorScheme.primary)
+            Text(
+                if (showArchived) "Back to Chats" else "Archived",
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { showArchived = !showArchived }
+            )
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))
         LazyColumn {
