@@ -77,10 +77,16 @@ class INullKeyboardService : InputMethodService() {
     private val secondaryText: Int
         get() = if (dark) Color.rgb(205, 205, 210) else Color.rgb(65, 67, 74)
 
-    override fun onCreateInputView(): View = buildKeyboard()
+    override fun onCreateInputView(): View {
+        persian = getSharedPreferences("inull_keyboard", MODE_PRIVATE)
+            .getBoolean("persian_layout", false)
+        return buildKeyboard()
+    }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        persian = getSharedPreferences("inull_keyboard", MODE_PRIVATE)
+            .getBoolean("persian_layout", false)
         capsLock = (info.inputType and InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) != 0
         shifted = capsLock || shouldAutoCapitalize(info)
         emojiMode = false
@@ -248,6 +254,17 @@ class INullKeyboardService : InputMethodService() {
         )
     }
 
+    private fun toggleLanguage() {
+        persian = !persian
+        getSharedPreferences("inull_keyboard", MODE_PRIVATE).edit()
+            .putBoolean("persian_layout", persian).apply()
+        symbols = false
+        symbolsAlt = false
+        shifted = false
+        capsLock = false
+        refreshKeyboard()
+    }
+
     private fun addFooter(root: LinearLayout) {
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -261,12 +278,7 @@ class INullKeyboardService : InputMethodService() {
             setTextColor(secondaryText)
             setSvgIcon(this, "globe", 25)
             contentDescription = "Switch language"
-            setOnClickListener {
-                persian = !persian
-                symbols = false
-                shifted = false
-                refreshKeyboard()
-            }
+            setOnClickListener { toggleLanguage() }
         }
         val spacer = View(this)
         footer.addView(globe, LinearLayout.LayoutParams(dp(48), dp(42)))
@@ -417,12 +429,7 @@ class INullKeyboardService : InputMethodService() {
         setOnClickListener {
             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             when (label) {
-                "🌐" -> {
-                    persian = !persian
-                    symbols = false
-                    shifted = false
-                    refreshKeyboard()
-                }
+                "🌐" -> toggleLanguage()
                 "⇧" -> {
                     if (capsLock) {
                         capsLock = false
@@ -433,7 +440,7 @@ class INullKeyboardService : InputMethodService() {
                     refreshKeyboard()
                 }
                 "⌫" -> {
-                    currentInputConnection?.deleteSurroundingText(1, 0)
+                    currentInputConnection?.deleteSurroundingTextInCodePoints(1, 0)
                     refreshKeyboard()
                 }
                 "return" -> sendEnter()
@@ -561,6 +568,7 @@ class INullKeyboardService : InputMethodService() {
         }
         if (deleteCount == 0) deleteCount = 1
         connection.deleteSurroundingText(deleteCount, 0)
+        refreshKeyboard()
     }
 
     private fun refreshKeyboard() {
