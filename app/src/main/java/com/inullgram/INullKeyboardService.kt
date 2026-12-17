@@ -59,8 +59,13 @@ class INullKeyboardService : InputMethodService() {
         }
 
     private val dark: Boolean
-        get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
+        get() = when (getSharedPreferences("inull_keyboard", MODE_PRIVATE)
+            .getString("keyboard_theme", "system")) {
+            "dark" -> true
+            "light" -> false
+            else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        }
 
     private val keyboardBackground: Int
         get() = if (dark) Color.rgb(28, 28, 30) else Color.rgb(210, 212, 217)
