@@ -66,3 +66,5 @@ Project code is provided for development and experimentation. Telegram and Apple
 - Long-press globe to open Android keyboard selection
 - Keyboard resets to the alphabet layout when a new input session starts
 - In-app keyboard test field in Settings with shortcut tips
+
+- Dedicated SVG assets for left/right cursor navigation and the Return key
