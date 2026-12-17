@@ -1,25 +1,43 @@
 # iNullGram
 
-An Android Telegram client project focused on reproducing the Telegram for iOS interaction and visual language, using original implementation and assets.
+An Android Telegram client built with Kotlin and Jetpack Compose, aiming to recreate the visual language and interaction patterns of the latest Telegram for iOS through an independent implementation.
 
 ## Product direction
-- Android application written in Kotlin + Jetpack Compose.
-- Telegram account connectivity planned through TDLib.
-- iOS-inspired chat list, conversation, navigation, settings, and light/dark themes.
-- In-app Dynamic Island-style status surface (visual UI only).
-- Theme selection inside iNullGram settings: System, Light, Dark.
 
-## Reference target
-As of 17 December 2026, the App Store listing reports Telegram for iOS **13.5.1** (released 14 December 2026). The official iOS design direction includes Liquid Glass-style translucent surfaces. These are design references, not copied Telegram/Apple source assets.
+- Native Android application using Kotlin + Jetpack Compose.
+- Real Telegram account connectivity planned through the official TDLib client library.
+- iOS-inspired chat list, conversation view, navigation, settings, and polished light/dark themes.
+- In-app Dynamic Island-inspired status element (visual UI only).
+- Theme selection inside iNullGram settings: System, Light, and Dark.
+- Original project code and UI assets; no proprietary Telegram or Apple source assets are copied.
+
+## Current implementation
+
+- Main app shell with Chats, Contacts, Calls, and Settings tabs.
+- Persistent System / Light / Dark theme preference.
+- Chat list with working local search.
+- Conversation screen with a local message composer preview.
+- Android CI workflow that builds a debug APK.
+
+**Important:** The current chat list and messages are demo/local UI data. Telegram login, cloud synchronization, media transfer, calls, notifications, and production account security are not connected yet.
+
+## TDLib integration
+
+TDLib is Telegram's cross-platform client library. It provides native Java bindings through JNI and handles networking, encryption, local storage, and asynchronous updates. The Android integration will use native binaries packaged for supported Android ABIs, then connect the Compose UI through a repository layer.
+
+Official references:
+- TDLib documentation: https://core.telegram.org/tdlib/docs/
+- TDLib Android build example: https://github.com/tdlib/td/tree/master/example/android
+- TDLib source: https://github.com/tdlib/td
+
+No API credentials or user session data should be committed to this repository. Credentials and local encryption keys must be handled securely at runtime.
 
 ## Build
-Open this repository in Android Studio (recent stable version) and let Gradle sync. Run the `:app` configuration on an Android device or emulator.
 
-## Current status
-The initial commit establishes the Compose app shell and visual prototype. TDLib authentication, message synchronization, media transfer, calls, and push notifications are not yet implemented. A production TDLib integration requires native Android TDLib binaries and secure API credentials.
+Open the repository in a recent stable Android Studio release, allow Gradle sync, then run the `:app` configuration on an Android device or emulator.
 
-## Keyboard note
-An app cannot restyle Android's system keyboard from inside itself. The project can provide an iOS-style in-app keyboard panel, or a separate optional Android IME in a later phase. The system keyboard remains controlled by the user's selected input method.
+GitHub Actions also builds a debug APK on pushes and pull requests to `main`.
 
-## License
+## License and trademarks
+
 Project code is provided for development and experimentation. Telegram and Apple names and trademarks belong to their respective owners.
