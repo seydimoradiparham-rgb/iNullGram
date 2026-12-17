@@ -165,8 +165,22 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
         else demoChats.filter { it.name.contains(searchQuery, ignoreCase = true) || it.message.contains(searchQuery, ignoreCase = true) }
     }
     Column(modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(top = 5.dp, bottom = 3.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black)
+                    .padding(horizontal = 15.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF4DD18B)))
+                Spacer(Modifier.width(7.dp))
+                Text("iNullGram", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Edit", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp)
