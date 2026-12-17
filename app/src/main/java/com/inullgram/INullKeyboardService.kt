@@ -22,6 +22,7 @@ class INullKeyboardService : InputMethodService() {
     private var shifted = false
     private var capsLock = false
     private var symbols = false
+    private var symbolsAlt = false
     private var emojiMode = false
     private var emojiCategory = 0
 
@@ -124,10 +125,15 @@ class INullKeyboardService : InputMethodService() {
                 listOf("7", "8", "9"),
                 listOf("00", "0", "⌫")
             )
+            symbols && symbolsAlt -> listOf(
+                listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
+                listOf("~", "`", "|", "•", "√", "π", "÷", "×", "¶", "∆"),
+                listOf("ABC", "[", "]", "{", "}", "§", "⌫")
+            )
             symbols -> listOf(
                 listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
                 listOf("@", "#", "$", "%", "&", "-", "+", "(", ")", "/"),
-                listOf("ABC", "*", ":", ";", "!", "?", "⌫")
+                listOf("1/2", "*", ":", ";", "!", "?", "⌫")
             )
             persian -> listOf(
                 listOf("ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج", "چ"),
@@ -190,7 +196,7 @@ class INullKeyboardService : InputMethodService() {
         line.setPadding(inset, 0, inset, 0)
 
         labels.forEach { label ->
-            val special = label in setOf("⇧", "⌫", "ABC")
+            val special = label in setOf("⇧", "⌫", "ABC", "1/2")
             val weight = if (special) 1.45f else 1f
             line.addView(
                 makeKey(label, special),
@@ -444,13 +450,18 @@ class INullKeyboardService : InputMethodService() {
                 }
                 "ABC" -> {
                     symbols = false
+                    symbolsAlt = false
+                    refreshKeyboard()
+                }
+                "1/2" -> {
+                    symbolsAlt = !symbolsAlt
                     refreshKeyboard()
                 }
                 "☺" -> {
                     emojiMode = true
                     refreshKeyboard()
                 }
-                ",", "،", ".", "?", "!", "@", "#", "$", "%", "&", "-", "+", "(", ")", "/", "*", ":", ";" -> {
+                ",", "،", ".", "?", "!", "@", "#", "$", "%", "&", "-", "+", "(", ")", "/", "*", ":", ";", "~", "`", "|", "•", "√", "π", "÷", "×", "¶", "∆", "[", "]", "{", "}", "§" -> {
                     currentInputConnection?.commitText(label, 1)
                     if (!capsLock && label in setOf(".", "!", "?", "؟", "۔")) shifted = true
                     refreshKeyboard()
