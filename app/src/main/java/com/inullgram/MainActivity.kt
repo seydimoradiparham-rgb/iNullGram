@@ -451,10 +451,23 @@ private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, o
             Text("Use the dedicated English and Persian iNull Keyboard layouts.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = {
+                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS))
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Tune, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Enable iNull Keyboard")
+            }
+            Spacer(Modifier.height(8.dp))
             Button(onClick = {
                 val manager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
                 manager.showInputMethodPicker()
             }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Keyboard, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
                 Text("Choose keyboard")
             }
             Spacer(Modifier.height(18.dp))
