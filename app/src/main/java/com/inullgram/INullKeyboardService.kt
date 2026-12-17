@@ -28,6 +28,14 @@ class INullKeyboardService : InputMethodService() {
     private var emojiMode = false
     private var emojiCategory = 0
 
+    private val hapticsEnabled: Boolean
+        get() = getSharedPreferences("inull_keyboard", MODE_PRIVATE)
+            .getBoolean("haptics_enabled", true)
+
+    private fun keyHaptic() {
+        if (hapticsEnabled) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    }
+
     private val inputClass: Int
         get() = currentInputEditorInfo?.inputType?.and(InputType.TYPE_MASK_CLASS)
             ?: InputType.TYPE_CLASS_TEXT
@@ -450,13 +458,13 @@ class INullKeyboardService : InputMethodService() {
             keyShape.constantState?.newDrawable()
         )
         elevation = dp(if (special) 0 else 1).toFloat()
-        isHapticFeedbackEnabled = true
+        isHapticFeedbackEnabled = hapticsEnabled
 
         if (label == "⇧") {
             setOnLongClickListener {
                 capsLock = !capsLock
                 shifted = capsLock
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                keyHaptic()
                 refreshKeyboard()
                 true
             }
@@ -464,14 +472,14 @@ class INullKeyboardService : InputMethodService() {
 
         if (label == "⌫") {
             setOnLongClickListener {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                keyHaptic()
                 deletePreviousWord()
                 true
             }
         }
 
         setOnClickListener {
-            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            keyHaptic()
             when (label) {
                 "🌐" -> toggleLanguage()
                 "⇧" -> {
