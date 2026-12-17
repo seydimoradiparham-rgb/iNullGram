@@ -329,6 +329,7 @@ private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
 
 @Composable
 private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, onChoice: (ThemeChoice) -> Unit) {
+    val context = LocalContext.current
     Column(modifier.fillMaxSize()) {
         Text(
             "Settings", Modifier.fillMaxWidth().statusBarsPadding().padding(18.dp),
@@ -364,6 +365,18 @@ private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, o
             Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surface).padding(16.dp)
         ) {
+            Text("Keyboard", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Spacer(Modifier.height(6.dp))
+            Text("Use the dedicated English and Persian iNull Keyboard layouts.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = {
+                val manager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                manager.showInputMethodPicker()
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text("Choose keyboard")
+            }
+            Spacer(Modifier.height(18.dp))
             Text("iNullGram", fontWeight = FontWeight.SemiBold)
             Text("Version 0.1.0 · UI prototype", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }
