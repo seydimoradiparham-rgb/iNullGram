@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -176,10 +177,21 @@ private fun MainShell(
 private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
     var searchQuery by remember { mutableStateOf("") }
     var showArchived by remember { mutableStateOf(false) }
+    var chatFilter by remember { mutableStateOf("All") }
     val sourceChats = if (showArchived) demoArchivedChats else demoChats
-    val visibleChats = remember(searchQuery, showArchived) {
-        if (searchQuery.isBlank()) sourceChats
-        else sourceChats.filter { it.name.contains(searchQuery, ignoreCase = true) || it.message.contains(searchQuery, ignoreCase = true) }
+    val visibleChats = remember(searchQuery, showArchived, chatFilter) {
+        val filtered = when (chatFilter) {
+            "Unread" -> sourceChats.filter { it.unread > 0 }
+            "Groups" -> sourceChats.filter {
+                it.name.contains("team", true) || it.name.contains("family", true) || it.name.contains("group", true)
+            }
+            "Personal" -> sourceChats.filter {
+                !(it.name.contains("team", true) || it.name.contains("family", true) || it.name.contains("group", true))
+            }
+            else -> sourceChats
+        }
+        if (searchQuery.isBlank()) filtered
+        else filtered.filter { it.name.contains(searchQuery, ignoreCase = true) || it.message.contains(searchQuery, ignoreCase = true) }
     }
     Column(modifier.fillMaxSize()) {
         Box(
@@ -242,6 +254,22 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable { showArchived = !showArchived }
             )
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("All", "Unread", "Personal", "Groups").forEach { filter ->
+                FilterChip(
+                    selected = chatFilter == filter,
+                    onClick = { chatFilter = filter },
+                    label = { Text(filter) },
+                    leadingIcon = if (chatFilter == filter) {
+                        { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                    } else null
+                )
+            }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))
         LazyColumn {
