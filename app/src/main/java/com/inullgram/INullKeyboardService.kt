@@ -100,6 +100,8 @@ class INullKeyboardService : InputMethodService() {
             .getBoolean("persian_layout", false)
         capsLock = (info.inputType and InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) != 0
         shifted = capsLock || shouldAutoCapitalize(info)
+        symbols = false
+        symbolsAlt = false
         emojiMode = false
         setInputView(buildKeyboard())
     }
@@ -296,6 +298,11 @@ class INullKeyboardService : InputMethodService() {
             setSvgIcon(this, "globe", 24)
             contentDescription = "Switch language"
             setOnClickListener { toggleLanguage() }
+            setOnLongClickListener {
+                val manager = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                manager.showInputMethodPicker()
+                true
+            }
         }
         val spacer = View(this)
         footer.addView(globe, LinearLayout.LayoutParams(dp(44), dp(42)))
