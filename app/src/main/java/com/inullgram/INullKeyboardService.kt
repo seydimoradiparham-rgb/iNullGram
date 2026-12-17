@@ -20,6 +20,7 @@ import com.caverock.androidsvg.SVG
 class INullKeyboardService : InputMethodService() {
     private var persian = false
     private var shifted = false
+    private var capsLock = false
     private var symbols = false
     private var emojiMode = false
     private var emojiCategory = 0
@@ -31,6 +32,17 @@ class INullKeyboardService : InputMethodService() {
     private val numericInput: Boolean
         get() = inputClass == InputType.TYPE_CLASS_NUMBER ||
             inputClass == InputType.TYPE_CLASS_PHONE
+
+    private val emailOrUriInput: Boolean
+        get() {
+            if (inputClass != InputType.TYPE_CLASS_TEXT) return false
+            val variation = (currentInputEditorInfo?.inputType ?: 0) and InputType.TYPE_MASK_VARIATION
+            return variation in setOf(
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_URI
+            )
+        }
 
     private val passwordInput: Boolean
         get() {
@@ -66,6 +78,25 @@ class INullKeyboardService : InputMethodService() {
 
     override fun onCreateInputView(): View = buildKeyboard()
 
+    override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        capsLock = false
+        shifted = shouldAutoCapitalize(info)
+        emojiMode = false
+        setInputView(buildKeyboard())
+    }
+
+    private fun shouldAutoCapitalize(info: EditorInfo): Boolean {
+        if ((info.inputType and InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false
+        val flags = info.inputType
+        val capFlags = flags and (InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+            InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
+        if (capFlags == 0) return false
+        if (capFlags and (InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) != 0) return true
+        val before = currentInputConnection?.getTextBeforeCursor(8, 0)?.toString().orEmpty()
+        return before.isBlank() || before.lastOrNull() in setOf('.', '!', '?', '؟', '۔', '\\n')
+    }
+
     private fun buildKeyboard(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -78,7 +109,7 @@ class INullKeyboardService : InputMethodService() {
             return root
         }
 
-        if (!passwordInput && !numericInput) {
+        if (!passwordInput && !numericInput && !emailOrUriInput) {
             addSuggestions(root)
         } else {
             root.addView(View(this), LinearLayout.LayoutParams(
@@ -191,7 +222,7 @@ class INullKeyboardService : InputMethodService() {
             listOf(
                 Triple(if (symbols) "ABC" else if (persian) "۱۲۳" else "123", 1.15f, true),
                 Triple("☺", 0.78f, true),
-                Triple(if (persian) "،" else ",", 0.62f, true),
+                Triple(if (emailOrUriInput) "@" else if (persian) "،" else ",", 0.62f, true),
                 Triple("space", 3.45f, false),
                 Triple(".", 0.62f, true),
                 Triple("return", 1.35f, true)
@@ -250,7 +281,7 @@ class INullKeyboardService : InputMethodService() {
             ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
         ))
 
-        val categories = listOf("Smileys", "Hearts", "Nature", "Food", "Symbols")
+        val categories = listOf("Smileys", "Hearts", "Nature", "Food", "Symbols", "Recent")
         val categoryBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -282,7 +313,18 @@ class INullKeyboardService : InputMethodService() {
             listOf("🍎","🍐","🍊","🍋","🍌","🍉","🍇","🍓","🫐","🍒","🍑","🥭","🍍","🥝","🍅","🥑","🍕","🍔","🍟","🌮","🍣","🍩","🍪","🎂","🍫","☕","🧋","🥤"),
             listOf("✨","⭐","🌟","💫","⚡","🔥","🎉","🎈","🎁","🏆","🎵","🎧","📱","💻","⌚","📷","🚀","✈️","🚗","❤️‍🔥","✅","❌","❓","❗","💯","♻️","🔔","🔒")
         )
-        val selected = groups[emojiCategory]
+        val recent = getSharedPreferences("inull_keyboard", MODE_PRIVATE)
+            .getString("recent_emojis", "").orEmpty()
+            .split("|").filter { it.isNotBlank() }
+        val selected = if (emojiCategory == 5) recent else groups[emojiCategory]
+        if (selected.isEmpty()) {
+            root.addView(TextView(this).apply {
+                text = "Your recent emojis will appear here"
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(secondaryText)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110)))
+        }
         selected.chunked(7).forEach { row ->
             val line = LinearLayout(this).apply { gravity = Gravity.CENTER }
             row.forEach { emoji ->
@@ -291,7 +333,11 @@ class INullKeyboardService : InputMethodService() {
                     textSize = 24f
                     gravity = Gravity.CENTER
                     setOnClickListener {
+                        val updatedRecent = (listOf(emoji) + recent.filterNot { it == emoji }).take(24)
+                        getSharedPreferences("inull_keyboard", MODE_PRIVATE).edit()
+                            .putString("recent_emojis", updatedRecent.joinToString("|")).apply()
                         currentInputConnection?.commitText(emoji, 1)
+                        if (emojiCategory == 5) refreshKeyboard()
                     }
                 }
                 line.addView(key, LinearLayout.LayoutParams(0, dp(43), 1f))
@@ -318,7 +364,7 @@ class INullKeyboardService : InputMethodService() {
             "space" -> if (persian) "فارسی" else "English"
             "," -> if (persian) "،" else ","
             "return" -> "return"
-            "⇧" -> if (shifted) "⬆" else "⇧"
+            "⇧" -> if (shifted || capsLock) "⬆" else "⇧"
             else -> if (shifted && !persian && label.length == 1) label.uppercase() else label
         }
         textSize = when (label) {
@@ -344,6 +390,16 @@ class INullKeyboardService : InputMethodService() {
         elevation = dp(if (special) 0 else 1).toFloat()
         isHapticFeedbackEnabled = true
 
+        if (label == "⇧") {
+            setOnLongClickListener {
+                capsLock = !capsLock
+                shifted = capsLock
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                refreshKeyboard()
+                true
+            }
+        }
+
         if (label == "⌫") {
             setOnLongClickListener {
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -362,7 +418,12 @@ class INullKeyboardService : InputMethodService() {
                     refreshKeyboard()
                 }
                 "⇧" -> {
-                    shifted = !shifted
+                    if (capsLock) {
+                        capsLock = false
+                        shifted = false
+                    } else {
+                        shifted = !shifted
+                    }
                     refreshKeyboard()
                 }
                 "⌫" -> {
@@ -372,6 +433,9 @@ class INullKeyboardService : InputMethodService() {
                 "return" -> sendEnter()
                 "space" -> {
                     currentInputConnection?.commitText(" ", 1)
+                    if (!capsLock && shouldAutoCapitalize(currentInputEditorInfo ?: return@setOnClickListener)) {
+                        shifted = true
+                    }
                     refreshKeyboard()
                 }
                 "123", "۱۲۳" -> {
@@ -388,16 +452,14 @@ class INullKeyboardService : InputMethodService() {
                 }
                 ",", "،", ".", "?", "!", "@", "#", "$", "%", "&", "-", "+", "(", ")", "/", "*", ":", ";" -> {
                     currentInputConnection?.commitText(label, 1)
+                    if (!capsLock && label in setOf(".", "!", "?", "؟", "۔")) shifted = true
                     refreshKeyboard()
                 }
                 else -> {
-                    val value = if (shifted && !persian) label.uppercase() else label
+                    val value = if ((shifted || capsLock) && !persian) label.uppercase() else label
                     currentInputConnection?.commitText(value, 1)
+                    if (shifted && !capsLock && !persian) shifted = false
                     refreshKeyboard()
-                    if (shifted && !persian) {
-                        shifted = false
-                        refreshKeyboard()
-                    }
                 }
             }
         }
