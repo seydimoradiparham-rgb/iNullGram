@@ -2,6 +2,14 @@
 
 An Android Telegram client built with Kotlin and Jetpack Compose, aiming to recreate the visual language and interaction patterns of the latest Telegram for iOS through an independent implementation.
 
+
+## Latest implementation notes
+
+- Added a Telegram sign-in screen preview from Settings.
+- The phone-number action is intentionally disabled until the official TDLib Android Java bindings and matching native libraries are packaged.
+- The keyboard now has one-shot Shift, tap haptics, and complete Enter key down/up events.
+- Sample contacts, chats, and call history remain local preview data; they are not fetched from a Telegram account.
+
 ## Product direction
 
 - Native Android application using Kotlin + Jetpack Compose.
