@@ -1,5 +1,6 @@
 package com.inullgram
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -16,80 +17,277 @@ class INullKeyboardService : InputMethodService() {
     private var persian = false
     private var shifted = false
     private var symbols = false
+    private var emojiMode = false
+
+    private val dark: Boolean
+        get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    private val keyboardBackground: Int
+        get() = if (dark) Color.rgb(28, 28, 30) else Color.rgb(210, 212, 217)
+
+    private val keyBackground: Int
+        get() = if (dark) Color.rgb(87, 87, 90) else Color.rgb(255, 255, 255)
+
+    private val specialBackground: Int
+        get() = if (dark) Color.rgb(57, 57, 60) else Color.rgb(174, 178, 188)
+
+    private val primaryText: Int
+        get() = if (dark) Color.WHITE else Color.rgb(24, 25, 29)
+
+    private val secondaryText: Int
+        get() = if (dark) Color.rgb(205, 205, 210) else Color.rgb(65, 67, 74)
 
     override fun onCreateInputView(): View = buildKeyboard()
 
     private fun buildKeyboard(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(5), dp(8), dp(5), dp(8))
-            setBackgroundColor(Color.rgb(224, 228, 234))
+            setPadding(dp(4), dp(5), dp(4), dp(7))
+            setBackgroundColor(keyboardBackground)
         }
+
+        if (emojiMode) {
+            addEmojiPanel(root)
+            return root
+        }
+
+        addToolbar(root)
+        addSuggestions(root)
 
         val rows = when {
             symbols -> listOf(
-                "1 2 3 4 5 6 7 8 9 0",
-                "@ # $ % & - + ( ) /",
-                "ABC * : ; ! ? ⌫",
-                "🌐 ، ␠ . ↵"
+                listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
+                listOf("@", "#", "$", "%", "&", "-", "+", "(", ")", "/"),
+                listOf("ABC", "*", ":", ";", "!", "?", "⌫")
             )
             persian -> listOf(
-                "ض ص ث ق ف غ ع ه خ ح ج چ",
-                "ش س ی ب ل ا ت ن م ک گ",
-                "ظ ط ز ر ذ د ئ و پ",
-                "۱۲۳ 🌐 ، ␠ . ⌫ ↵"
+                listOf("ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج", "چ"),
+                listOf("ش", "س", "ی", "ب", "ل", "ا", "ت", "ن", "م", "ک", "گ"),
+                listOf("⇧", "ظ", "ط", "ز", "ر", "ذ", "د", "ئ", "و", "پ", "⌫")
             )
             else -> listOf(
-                if (shifted) "Q W E R T Y U I O P" else "q w e r t y u i o p",
-                if (shifted) "A S D F G H J K L" else "a s d f g h j k l",
-                "⇧ z x c v b n m ⌫",
-                "?123 🌐 , ␠ . ↵"
+                listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"),
+                listOf("a", "s", "d", "f", "g", "h", "j", "k", "l"),
+                listOf("⇧", "z", "x", "c", "v", "b", "n", "m", "⌫")
             )
         }
 
-        rows.forEach { row ->
-            val line = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            row.split(" ").filter(String::isNotEmpty).forEach { label ->
-                val weight = when (label) {
-                    "␠" -> 5f
-                    "⇧", "⌫", "↵", "?123", "۱۲۳", "🌐", "ABC" -> 1.45f
-                    else -> 1f
-                }
-                line.addView(
-                    makeKey(label),
-                    LinearLayout.LayoutParams(0, dp(45), weight).apply {
-                        setMargins(dp(2), dp(3), dp(2), dp(3))
-                    }
-                )
-            }
-            root.addView(
-                line,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(51))
-            )
+        rows.forEachIndexed { index, labels ->
+            addLetterRow(root, labels, index)
         }
+        addBottomRow(root)
+        addFooter(root)
         return root
     }
 
-    private fun makeKey(label: String): TextView = TextView(this).apply {
-        text = when (label) {
-            "␠" -> if (persian) "فارسی" else "English"
-            "⇧" -> if (shifted) "⬆" else "⇧"
-            else -> label
+    private fun addToolbar(root: LinearLayout) {
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(2), 0, dp(2), dp(3))
         }
-        textSize = if (label == "␠") 14f else 18f
-        setTextColor(Color.rgb(35, 39, 45))
-        gravity = Gravity.CENTER
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        background = GradientDrawable().apply {
-            val special = label in setOf(
-                "⇧", "⌫", "↵", "?123", "۱۲۳", "🌐", ",", "،", ".", "ABC"
+        val items = listOf("▦", "GIF", "⚙", "✎", "⋯")
+        items.forEachIndexed { index, item ->
+            val cell = TextView(this).apply {
+                text = item
+                textSize = if (item == "GIF") 15f else 20f
+                gravity = Gravity.CENTER
+                setTextColor(secondaryText)
+                typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                setOnClickListener {
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    if (index == 4) {
+                        shifted = !shifted
+                        refreshKeyboard()
+                    }
+                }
+            }
+            toolbar.addView(cell, LinearLayout.LayoutParams(0, dp(34), 1f))
+        }
+        root.addView(toolbar)
+    }
+
+    private fun addSuggestions(root: LinearLayout) {
+        val strip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(5))
+        }
+        val suggestions = if (persian) listOf("من", "و", "به") else listOf("I", "We", "The")
+        suggestions.forEachIndexed { index, word ->
+            val item = TextView(this).apply {
+                text = word
+                textSize = 16f
+                gravity = Gravity.CENTER
+                setTextColor(primaryText)
+                setOnClickListener {
+                    currentInputConnection?.commitText("$word ", 1)
+                }
+            }
+            strip.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
+            if (index < 2) {
+                val divider = View(this).apply {
+                    setBackgroundColor(if (dark) Color.DKGRAY else Color.rgb(185, 187, 193))
+                }
+                strip.addView(divider, LinearLayout.LayoutParams(dp(1), dp(25)))
+            }
+        }
+        root.addView(strip)
+    }
+
+    private fun addLetterRow(root: LinearLayout, labels: List<String>, rowIndex: Int) {
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val inset = when (rowIndex) {
+            1 -> dp(15)
+            2 -> 0
+            else -> 0
+        }
+        line.setPadding(inset, 0, inset, 0)
+
+        labels.forEach { label ->
+            val special = label in setOf("⇧", "⌫", "ABC")
+            val weight = if (special) 1.45f else 1f
+            line.addView(
+                makeKey(label, special),
+                LinearLayout.LayoutParams(0, dp(48), weight).apply {
+                    setMargins(dp(2), dp(3), dp(2), dp(3))
+                }
             )
-            setColor(if (special) Color.rgb(190, 199, 211) else Color.WHITE)
-            cornerRadius = dp(7).toFloat()
         }
+        root.addView(
+            line,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54))
+        )
+    }
+
+    private fun addBottomRow(root: LinearLayout) {
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val keys = listOf(
+            Triple(if (symbols) "ABC" else if (persian) "۱۲۳" else "123", 1.35f, true),
+            Triple("☺", 0.8f, true),
+            Triple("space", 3.7f, false),
+            Triple("return", 1.65f, true)
+        )
+        keys.forEach { (label, weight, special) ->
+            line.addView(
+                makeKey(label, special),
+                LinearLayout.LayoutParams(0, dp(49), weight).apply {
+                    setMargins(dp(2), dp(3), dp(2), dp(3))
+                }
+            )
+        }
+        root.addView(
+            line,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56))
+        )
+    }
+
+    private fun addFooter(root: LinearLayout) {
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(2), dp(18), 0)
+        }
+        val globe = TextView(this).apply {
+            text = "◎"
+            textSize = 29f
+            gravity = Gravity.CENTER
+            setTextColor(secondaryText)
+            setOnClickListener {
+                persian = !persian
+                symbols = false
+                shifted = false
+                refreshKeyboard()
+            }
+        }
+        val spacer = View(this)
+        val microphone = TextView(this).apply {
+            text = "♩"
+            textSize = 27f
+            gravity = Gravity.CENTER
+            setTextColor(secondaryText)
+            contentDescription = "Voice input is not available"
+        }
+        footer.addView(globe, LinearLayout.LayoutParams(dp(48), dp(42)))
+        footer.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
+        footer.addView(microphone, LinearLayout.LayoutParams(dp(48), dp(42)))
+        root.addView(footer, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
+        ))
+    }
+
+    private fun addEmojiPanel(root: LinearLayout) {
+        val title = TextView(this).apply {
+            text = "☺       iNull Emoji"
+            textSize = 17f
+            gravity = Gravity.CENTER
+            setTextColor(primaryText)
+        }
+        root.addView(title, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(42)
+        ))
+        val emojis = listOf(
+            listOf("😀", "😃", "😄", "😁", "😊", "🥰", "😍"),
+            listOf("😂", "🤣", "😉", "😎", "😭", "😴", "🤔"),
+            listOf("❤️", "🩷", "💙", "✨", "🔥", "👍", "🙏")
+        )
+        emojis.forEach { row ->
+            val line = LinearLayout(this).apply {
+                gravity = Gravity.CENTER
+            }
+            row.forEach { emoji ->
+                val key = TextView(this).apply {
+                    text = emoji
+                    textSize = 25f
+                    gravity = Gravity.CENTER
+                    setOnClickListener {
+                        currentInputConnection?.commitText(emoji, 1)
+                    }
+                }
+                line.addView(key, LinearLayout.LayoutParams(0, dp(48), 1f))
+            }
+            root.addView(line)
+        }
+        val back = makeKey("ABC", true).apply {
+            setOnClickListener {
+                emojiMode = false
+                refreshKeyboard()
+            }
+        }
+        root.addView(back, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(43)
+        ).apply { setMargins(dp(3), dp(5), dp(3), dp(2)) })
+    }
+
+    private fun makeKey(label: String, special: Boolean): TextView = TextView(this).apply {
+        text = when (label) {
+            "space" -> if (persian) "فارسی" else "English"
+            "return" -> "return"
+            "⇧" -> if (shifted) "⬆" else "⇧"
+            else -> if (shifted && !persian && label.length == 1) label.uppercase() else label
+        }
+        textSize = when (label) {
+            "space" -> 15f
+            "return" -> 15f
+            "☺" -> 23f
+            else -> 21f
+        }
+        setTextColor(primaryText)
+        gravity = Gravity.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        background = GradientDrawable().apply {
+            setColor(if (special) specialBackground else keyBackground)
+            cornerRadius = dp(6).toFloat()
+            setStroke(dp(1), if (dark) Color.rgb(75, 75, 78) else Color.rgb(195, 197, 202))
+        }
+        elevation = dp(if (special) 0 else 1).toFloat()
         isHapticFeedbackEnabled = true
 
         setOnClickListener {
@@ -99,43 +297,49 @@ class INullKeyboardService : InputMethodService() {
                     persian = !persian
                     symbols = false
                     shifted = false
-                    setInputView(buildKeyboard())
+                    refreshKeyboard()
                 }
                 "⇧" -> {
                     shifted = !shifted
-                    setInputView(buildKeyboard())
+                    refreshKeyboard()
                 }
                 "⌫" -> currentInputConnection?.deleteSurroundingText(1, 0)
-                "↵" -> {
-                    currentInputConnection?.sendKeyEvent(
-                        KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER)
-                    )
-                    currentInputConnection?.sendKeyEvent(
-                        KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER)
-                    )
-                }
-                "␠" -> currentInputConnection?.commitText(" ", 1)
-                "?123", "۱۲۳" -> {
+                "return" -> sendEnter()
+                "space" -> currentInputConnection?.commitText(" ", 1)
+                "123", "۱۲۳" -> {
                     symbols = true
-                    setInputView(buildKeyboard())
+                    refreshKeyboard()
                 }
                 "ABC" -> {
                     symbols = false
-                    setInputView(buildKeyboard())
+                    refreshKeyboard()
                 }
-                ",", "،", "." -> currentInputConnection?.commitText(label, 1)
+                "☺" -> {
+                    emojiMode = true
+                    refreshKeyboard()
+                }
+                ",", "،", ".", "?", "!", "@", "#", "$", "%", "&", "-", "+", "(", ")", "/", "*", ":", ";" ->
+                    currentInputConnection?.commitText(label, 1)
                 else -> {
-                    currentInputConnection?.commitText(
-                        if (shifted && !persian) label.uppercase() else label.lowercase(),
-                        1
-                    )
+                    val value = if (shifted && !persian) label.uppercase() else label
+                    currentInputConnection?.commitText(value, 1)
                     if (shifted && !persian) {
                         shifted = false
-                        setInputView(buildKeyboard())
+                        refreshKeyboard()
                     }
                 }
             }
         }
+    }
+
+    private fun sendEnter() {
+        val connection = currentInputConnection ?: return
+        connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+        connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+    }
+
+    private fun refreshKeyboard() {
+        setInputView(buildKeyboard())
     }
 
     private fun dp(value: Int): Int =
