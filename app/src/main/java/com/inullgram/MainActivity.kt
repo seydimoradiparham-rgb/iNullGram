@@ -167,7 +167,7 @@ private fun MainShell(
             AppTab.CHATS -> ChatsScreen(Modifier.padding(padding), onChat)
             AppTab.SETTINGS -> SettingsScreen(Modifier.padding(padding), themeChoice, onTheme, onTelegramLogin)
             AppTab.CONTACTS -> ContactsScreen(Modifier.padding(padding), onChat)
-            AppTab.CALLS -> CallsScreen(Modifier.padding(padding))
+            AppTab.CALLS -> CallsScreen(Modifier.padding(padding), onChat)
         }
     }
 }
@@ -716,7 +716,7 @@ private fun ContactsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit
 }
 
 @Composable
-private fun CallsScreen(modifier: Modifier = Modifier) {
+private fun CallsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
     Column(modifier.fillMaxSize()) {
         Text("Calls", Modifier.fillMaxWidth().statusBarsPadding().padding(18.dp),
             fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -740,7 +740,17 @@ private fun CallsScreen(modifier: Modifier = Modifier) {
         )
         LazyColumn {
             items(recent) { person ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                Row(Modifier.fillMaxWidth().clickable {
+                    onChat(
+                        Chat(
+                            name = person.name,
+                            message = person.status,
+                            time = "",
+                            initials = person.initials,
+                            tint = person.tint
+                        )
+                    )
+                }.padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp).clip(CircleShape).background(person.tint),
                         contentAlignment = Alignment.Center) {
