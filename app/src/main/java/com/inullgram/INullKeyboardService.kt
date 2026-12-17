@@ -123,8 +123,21 @@ class INullKeyboardService : InputMethodService() {
         }
 
         if (emojiMode) {
-            addEmojiPanel(root)
-            return root
+            val emojiScroll = android.widget.ScrollView(this).apply {
+                isFillViewport = true
+                isVerticalScrollBarEnabled = false
+                setBackgroundColor(keyboardBackground)
+            }
+            val emojiContent = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(4), dp(5), dp(4), dp(8))
+            }
+            addEmojiPanel(emojiContent)
+            emojiScroll.addView(emojiContent, android.widget.ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            return emojiScroll
         }
 
         if (!passwordInput && !numericInput && !emailOrUriInput) {
