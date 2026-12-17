@@ -151,8 +151,8 @@ private fun MainShell(
         when (tab) {
             AppTab.CHATS -> ChatsScreen(Modifier.padding(padding), onChat)
             AppTab.SETTINGS -> SettingsScreen(Modifier.padding(padding), themeChoice, onTheme)
-            AppTab.CONTACTS -> PlaceholderScreen(Modifier.padding(padding), "Contacts", Icons.Default.People)
-            AppTab.CALLS -> PlaceholderScreen(Modifier.padding(padding), "Calls", Icons.Default.Call)
+            AppTab.CONTACTS -> ContactsScreen(Modifier.padding(padding))
+            AppTab.CALLS -> CallsScreen(Modifier.padding(padding))
         }
     }
 }
@@ -367,6 +367,111 @@ private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, o
             Text("iNullGram", fontWeight = FontWeight.SemiBold)
             Text("Version 0.1.0 · UI prototype", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }
+    }
+}
+
+
+private data class Contact(val name: String, val status: String, val initials: String, val tint: Color)
+private val demoContacts = listOf(
+    Contact("Alex Morgan", "last seen recently", "A", Color(0xFFE49A70)),
+    Contact("Mina Rahimi", "online", "M", Color(0xFF8B78D6)),
+    Contact("Daniel Kim", "last seen today", "D", Color(0xFF4DAA91)),
+    Contact("Sara Wilson", "last seen this week", "S", Color(0xFFCE7898)),
+    Contact("Design Team", "3 members", "DT", Color(0xFF4C9CE8))
+)
+
+@Composable
+private fun ContactsScreen(modifier: Modifier = Modifier) {
+    var query by remember { mutableStateOf("") }
+    val contacts = remember(query) { demoContacts.filter { it.name.contains(query, ignoreCase = true) } }
+    Column(modifier.fillMaxSize()) {
+        Text("Contacts", Modifier.fillMaxWidth().statusBarsPadding().padding(18.dp),
+            fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(8.dp))
+            TextField(value = query, onValueChange = { query = it }, placeholder = { Text("Search contacts") },
+                singleLine = true, modifier = Modifier.weight(1f),
+                colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent))
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.PersonAdd, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Text("Invite Friends", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        }
+        HorizontalDivider()
+        LazyColumn {
+            items(contacts) { person ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(person.tint),
+                        contentAlignment = Alignment.Center) {
+                        Text(person.initials, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(person.name, fontWeight = FontWeight.SemiBold)
+                        Text(person.status, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                HorizontalDivider(Modifier.padding(start = 76.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CallsScreen(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize()) {
+        Text("Calls", Modifier.fillMaxWidth().statusBarsPadding().padding(18.dp),
+            fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Link, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text("Create Call Link", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                Text("Share a link to start a voice chat", fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        HorizontalDivider()
+        Text("Recent", Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        val recent = listOf(
+            Contact("Mina Rahimi", "Today, 18:42 · Incoming", "M", Color(0xFF8B78D6)),
+            Contact("Alex Morgan", "Yesterday · Outgoing", "A", Color(0xFFE49A70)),
+            Contact("Daniel Kim", "Monday · Missed", "D", Color(0xFF4DAA91))
+        )
+        LazyColumn {
+            items(recent) { person ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(person.tint),
+                        contentAlignment = Alignment.Center) {
+                        Text(person.initials, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(person.name, fontWeight = FontWeight.SemiBold)
+                        Text(person.status, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(Icons.Default.Call, null, tint = MaterialTheme.colorScheme.primary)
+                }
+                HorizontalDivider(Modifier.padding(start = 76.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text("Call history is a local preview until Telegram services are connected.",
+            Modifier.fillMaxWidth().padding(16.dp), fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
