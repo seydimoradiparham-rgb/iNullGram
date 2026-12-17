@@ -15,11 +15,13 @@ An Android Telegram client built with Kotlin and Jetpack Compose, aiming to recr
 
 - Main app shell with Chats, Contacts, Calls, and Settings tabs.
 - Persistent System / Light / Dark theme preference.
-- Chat list with working local search.
+- Chat list and contacts search using local demo data.
 - Conversation screen with a local message composer preview.
+- Dedicated Android input method: iNull Keyboard, with English, Persian, and symbol layouts.
+- In-app keyboard picker shortcut and a visual floating status capsule.
 - Android CI workflow that builds a debug APK.
 
-**Important:** The current chat list and messages are demo/local UI data. Telegram login, cloud synchronization, media transfer, calls, notifications, and production account security are not connected yet.
+**Important:** The current chat list and messages are demo/local UI data. Telegram login, cloud synchronization, media transfer, real call history, notifications, and production account security are not connected yet. The keyboard and chat/contact data are early prototypes and still need device-level usability testing.
 
 ## TDLib integration
 
