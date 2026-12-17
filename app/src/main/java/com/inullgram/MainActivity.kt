@@ -408,6 +408,9 @@ private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
 @Composable
 private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, onChoice: (ThemeChoice) -> Unit, onTelegramLogin: () -> Unit) {
     val context = LocalContext.current
+    val keyboardPrefs = remember { context.getSharedPreferences("inull_keyboard", Context.MODE_PRIVATE) }
+    var hapticsEnabled by remember { mutableStateOf(keyboardPrefs.getBoolean("haptics_enabled", true)) }
+    var persianLayout by remember { mutableStateOf(keyboardPrefs.getBoolean("persian_layout", false)) }
     Column(modifier.fillMaxSize()) {
         Text(
             "Settings", Modifier.fillMaxWidth().statusBarsPadding().padding(18.dp),
@@ -462,6 +465,45 @@ private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, o
             Spacer(Modifier.height(6.dp))
             Text("Use the dedicated English and Persian iNull Keyboard layouts.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Key vibration", fontWeight = FontWeight.Medium)
+                    Text("Haptic feedback when typing", fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(
+                    checked = hapticsEnabled,
+                    onCheckedChange = {
+                        hapticsEnabled = it
+                        keyboardPrefs.edit().putBoolean("haptics_enabled", it).apply()
+                    }
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Keyboard language", fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(7.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        persianLayout = false
+                        keyboardPrefs.edit().putBoolean("persian_layout", false).apply()
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = persianLayout
+                ) { Text("English") }
+                Button(
+                    onClick = {
+                        persianLayout = true
+                        keyboardPrefs.edit().putBoolean("persian_layout", true).apply()
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = !persianLayout
+                ) { Text("فارسی") }
+            }
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
                 onClick = {
