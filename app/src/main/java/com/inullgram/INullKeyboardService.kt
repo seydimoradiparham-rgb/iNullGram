@@ -52,7 +52,6 @@ class INullKeyboardService : InputMethodService() {
             return root
         }
 
-        addToolbar(root)
         addSuggestions(root)
 
         val rows = when {
@@ -64,7 +63,7 @@ class INullKeyboardService : InputMethodService() {
             persian -> listOf(
                 listOf("ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج", "چ"),
                 listOf("ش", "س", "ی", "ب", "ل", "ا", "ت", "ن", "م", "ک", "گ"),
-                listOf("⇧", "ظ", "ط", "ز", "ر", "ذ", "د", "ئ", "و", "پ", "⌫")
+                listOf("ظ", "ط", "ز", "ر", "ذ", "د", "ئ", "و", "پ", "⌫")
             )
             else -> listOf(
                 listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"),
@@ -79,33 +78,6 @@ class INullKeyboardService : InputMethodService() {
         addBottomRow(root)
         addFooter(root)
         return root
-    }
-
-    private fun addToolbar(root: LinearLayout) {
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(2), 0, dp(2), dp(3))
-        }
-        val items = listOf("▦", "GIF", "⚙", "✎", "⋯")
-        items.forEachIndexed { index, item ->
-            val cell = TextView(this).apply {
-                text = item
-                textSize = if (item == "GIF") 15f else 20f
-                gravity = Gravity.CENTER
-                setTextColor(secondaryText)
-                typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-                setOnClickListener {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    if (index == 4) {
-                        shifted = !shifted
-                        refreshKeyboard()
-                    }
-                }
-            }
-            toolbar.addView(cell, LinearLayout.LayoutParams(0, dp(34), 1f))
-        }
-        root.addView(toolbar)
     }
 
     private fun addSuggestions(root: LinearLayout) {
@@ -200,6 +172,7 @@ class INullKeyboardService : InputMethodService() {
             textSize = 29f
             gravity = Gravity.CENTER
             setTextColor(secondaryText)
+            contentDescription = "Switch language"
             setOnClickListener {
                 persian = !persian
                 symbols = false
@@ -208,16 +181,8 @@ class INullKeyboardService : InputMethodService() {
             }
         }
         val spacer = View(this)
-        val microphone = TextView(this).apply {
-            text = "♩"
-            textSize = 27f
-            gravity = Gravity.CENTER
-            setTextColor(secondaryText)
-            contentDescription = "Voice input is not available"
-        }
         footer.addView(globe, LinearLayout.LayoutParams(dp(48), dp(42)))
         footer.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
-        footer.addView(microphone, LinearLayout.LayoutParams(dp(48), dp(42)))
         root.addView(footer, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
         ))
