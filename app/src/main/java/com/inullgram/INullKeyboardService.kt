@@ -27,7 +27,7 @@ class INullKeyboardService : InputMethodService() {
             "ض ص ث ق ف غ ع ه خ ح ج چ",
             "ش س ی ب ل ا ت ن م ک گ",
             "ظ ط ز ر ذ د ئ و پ",
-            "۱۲۳ 🌐 ، ␠ . ↵"
+            "۱۲۳ 🌐 ، ␠ . ⌫ ↵"
         ) else listOf(
             "q w e r t y u i o p",
             "a s d f g h j k l",
@@ -60,7 +60,7 @@ class INullKeyboardService : InputMethodService() {
         setOnClickListener {
             when (label) {
                 "🌐" -> { persian = !persian; setInputView(buildKeyboard()) }
-                "⇧" -> shifted = !shifted
+                "⇧" -> { shifted = !shifted; text = if (shifted) "⬆" else "⇧" }
                 "⌫" -> currentInputConnection?.deleteSurroundingText(1, 0)
                 "↵" -> currentInputConnection?.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER))
                 "␠" -> currentInputConnection?.commitText(" ", 1)
