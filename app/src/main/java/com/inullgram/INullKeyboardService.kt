@@ -142,10 +142,12 @@ class INullKeyboardService : InputMethodService() {
             gravity = Gravity.CENTER
         }
         val keys = listOf(
-            Triple(if (symbols) "ABC" else if (persian) "۱۲۳" else "123", 1.35f, true),
-            Triple("☺", 0.8f, true),
-            Triple("space", 3.7f, false),
-            Triple("return", 1.65f, true)
+            Triple(if (symbols) "ABC" else if (persian) "۱۲۳" else "123", 1.15f, true),
+            Triple("☺", 0.78f, true),
+            Triple(if (persian) "،" else ",", 0.62f, true),
+            Triple("space", 3.45f, false),
+            Triple(".", 0.62f, true),
+            Triple("return", 1.35f, true)
         )
         keys.forEach { (label, weight, special) ->
             line.addView(
@@ -234,13 +236,14 @@ class INullKeyboardService : InputMethodService() {
     private fun makeKey(label: String, special: Boolean): TextView = TextView(this).apply {
         text = when (label) {
             "space" -> if (persian) "فارسی" else "English"
+            "," -> if (persian) "،" else ","
             "return" -> "return"
             "⇧" -> if (shifted) "⬆" else "⇧"
             else -> if (shifted && !persian && label.length == 1) label.uppercase() else label
         }
         textSize = when (label) {
             "space" -> 15f
-            "return" -> 15f
+            "return" -> 14f
             "☺" -> 23f
             else -> 21f
         }
@@ -249,8 +252,8 @@ class INullKeyboardService : InputMethodService() {
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         background = GradientDrawable().apply {
             setColor(if (special) specialBackground else keyBackground)
-            cornerRadius = dp(6).toFloat()
-            setStroke(dp(1), if (dark) Color.rgb(75, 75, 78) else Color.rgb(195, 197, 202))
+            cornerRadius = dp(7).toFloat()
+            setStroke(dp(1), if (dark) Color.rgb(72, 72, 76) else Color.rgb(198, 200, 205))
         }
         elevation = dp(if (special) 0 else 1).toFloat()
         isHapticFeedbackEnabled = true
