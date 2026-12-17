@@ -307,12 +307,10 @@ class INullKeyboardService : InputMethodService() {
         val spacer = View(this)
         footer.addView(globe, LinearLayout.LayoutParams(dp(44), dp(42)))
 
-        fun addCursorButton(symbol: String, keyCode: Int, description: String) {
+        fun addCursorButton(iconName: String, keyCode: Int, description: String) {
             val control = TextView(this).apply {
-                text = symbol
-                textSize = 22f
                 gravity = Gravity.CENTER
-                setTextColor(secondaryText)
+                setSvgIcon(this, iconName, 19)
                 contentDescription = description
                 setOnClickListener {
                     val connection = currentInputConnection
@@ -322,8 +320,8 @@ class INullKeyboardService : InputMethodService() {
             }
             footer.addView(control, LinearLayout.LayoutParams(dp(34), dp(42)))
         }
-        addCursorButton("‹", KeyEvent.KEYCODE_DPAD_LEFT, "Move cursor left")
-        addCursorButton("›", KeyEvent.KEYCODE_DPAD_RIGHT, "Move cursor right")
+        addCursorButton("cursor-left", KeyEvent.KEYCODE_DPAD_LEFT, "Move cursor left")
+        addCursorButton("cursor-right", KeyEvent.KEYCODE_DPAD_RIGHT, "Move cursor right")
         footer.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
 
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
