@@ -175,15 +175,7 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
             Modifier.fillMaxWidth().statusBarsPadding().padding(top = 5.dp, bottom = 3.dp),
             contentAlignment = Alignment.Center
         ) {
-            Row(
-                Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black)
-                    .padding(horizontal = 15.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF4DD18B)))
-                Spacer(Modifier.width(7.dp))
-                Text("iNullGram", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-            }
+            INullDynamicIsland()
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
@@ -232,6 +224,60 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
                     Modifier.padding(start = 82.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun INullDynamicIsland() {
+    var expanded by remember { mutableStateOf(false) }
+    val islandWidth by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (expanded) 226.dp else 112.dp,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+        ),
+        label = "islandWidth"
+    )
+    val islandHeight by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (expanded) 66.dp else 32.dp,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy
+        ),
+        label = "islandHeight"
+    )
+    Surface(
+        modifier = Modifier.width(islandWidth).height(islandHeight)
+            .clip(RoundedCornerShape(24.dp))
+            .clickable { expanded = !expanded },
+        color = Color.Black,
+        shape = RoundedCornerShape(24.dp),
+        shadowElevation = 5.dp
+    ) {
+        if (expanded) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(9.dp).clip(CircleShape).background(Color(0xFF43D18A)))
+                Spacer(Modifier.width(9.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("iNullGram", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Keyboard ready  ·  Android", color = Color(0xFFB8BBC2), fontSize = 9.sp)
+                }
+                Icon(Icons.Default.Keyboard, contentDescription = "Keyboard",
+                    tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+        } else {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF43D18A)))
+                Spacer(Modifier.width(7.dp))
+                Text("iNullGram", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
