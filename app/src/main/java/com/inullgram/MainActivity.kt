@@ -76,6 +76,7 @@ private fun INullGramApp() {
     }
     var tab by remember { mutableStateOf(AppTab.CHATS) }
     var selectedChat by remember { mutableStateOf<Chat?>(null) }
+    var showTelegramLogin by remember { mutableStateOf(false) }
     val dark = when (choice) {
         ThemeChoice.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
         ThemeChoice.LIGHT -> false
@@ -92,11 +93,14 @@ private fun INullGramApp() {
     MaterialTheme(colorScheme = colors) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             AnimatedContent(
-                targetState = selectedChat,
+                targetState = selectedChat to showTelegramLogin,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "screen"
-            ) { chat ->
-                if (chat != null) {
+            ) { screen ->
+                val (chat, login) = screen
+                if (login) {
+                    TelegramLoginScreen(onBack = { showTelegramLogin = false })
+                } else if (chat != null) {
                     ConversationScreen(chat = chat, onBack = { selectedChat = null })
                 } else {
                     MainShell(
@@ -110,7 +114,8 @@ private fun INullGramApp() {
                                 }
                             }
                         },
-                        onChat = { selectedChat = it }
+                        onChat = { selectedChat = it },
+                        onTelegramLogin = { showTelegramLogin = true }
                     )
                 }
             }
@@ -122,7 +127,8 @@ private fun INullGramApp() {
 private fun MainShell(
     tab: AppTab, onTab: (AppTab) -> Unit,
     themeChoice: ThemeChoice, onTheme: (ThemeChoice) -> Unit,
-    onChat: (Chat) -> Unit
+    onChat: (Chat) -> Unit,
+    onTelegramLogin: () -> Unit
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -150,7 +156,7 @@ private fun MainShell(
     ) { padding ->
         when (tab) {
             AppTab.CHATS -> ChatsScreen(Modifier.padding(padding), onChat)
-            AppTab.SETTINGS -> SettingsScreen(Modifier.padding(padding), themeChoice, onTheme)
+            AppTab.SETTINGS -> SettingsScreen(Modifier.padding(padding), themeChoice, onTheme, onTelegramLogin)
             AppTab.CONTACTS -> ContactsScreen(Modifier.padding(padding))
             AppTab.CALLS -> CallsScreen(Modifier.padding(padding))
         }
@@ -342,7 +348,7 @@ private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
 }
 
 @Composable
-private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, onChoice: (ThemeChoice) -> Unit) {
+private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, onChoice: (ThemeChoice) -> Unit, onTelegramLogin: () -> Unit) {
     val context = LocalContext.current
     Column(modifier.fillMaxSize()) {
         Text(
@@ -375,6 +381,21 @@ private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, o
             }
         }
         Spacer(Modifier.height(18.dp))
+        Column(
+            Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface).padding(16.dp)
+        ) {
+            Text("Telegram Account", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text("Connect your Telegram account when the official TDLib runtime is added.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(onClick = onTelegramLogin, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Send, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Telegram sign in")
+            }
+        }
+        Spacer(Modifier.height(14.dp))
         Column(
             Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surface).padding(16.dp)
@@ -509,5 +530,83 @@ private fun PlaceholderScreen(modifier: Modifier, title: String, icon: androidx.
         Spacer(Modifier.height(10.dp))
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Text("Coming in a later build", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+
+@Composable
+private fun TelegramLoginScreen(onBack: () -> Unit) {
+    var phone by remember { mutableStateOf("") }
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("‹  Settings", color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onBack))
+            Spacer(Modifier.weight(1f))
+            Text("Telegram", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(52.dp))
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 42.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                Modifier.size(76.dp).clip(CircleShape).background(Color(0xFF248BDA)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Send, contentDescription = null,
+                    tint = Color.White, modifier = Modifier.size(34.dp))
+            }
+            Spacer(Modifier.height(20.dp))
+            Text("Sign in to Telegram", fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Enter your phone number to connect your Telegram account to iNullGram.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+                lineHeight = 21.sp
+            )
+            Spacer(Modifier.height(28.dp))
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { phone = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Phone number") },
+                placeholder = { Text("+1 234 567 890") },
+                singleLine = true
+            )
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = { },
+                enabled = false,
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("Continue")
+            }
+            Spacer(Modifier.height(16.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+                    Icon(Icons.Default.Info, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "Sign-in is a preview only. The official TDLib Android library and its native files are not included yet, so no phone number or verification code is sent.",
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
     }
 }
