@@ -166,7 +166,7 @@ private fun MainShell(
         when (tab) {
             AppTab.CHATS -> ChatsScreen(Modifier.padding(padding), onChat)
             AppTab.SETTINGS -> SettingsScreen(Modifier.padding(padding), themeChoice, onTheme, onTelegramLogin)
-            AppTab.CONTACTS -> ContactsScreen(Modifier.padding(padding))
+            AppTab.CONTACTS -> ContactsScreen(Modifier.padding(padding), onChat)
             AppTab.CALLS -> CallsScreen(Modifier.padding(padding))
         }
     }
@@ -657,7 +657,7 @@ private val demoContacts = listOf(
 )
 
 @Composable
-private fun ContactsScreen(modifier: Modifier = Modifier) {
+private fun ContactsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
     var query by remember { mutableStateOf("") }
     val contacts = remember(query) { demoContacts.filter { it.name.contains(query, ignoreCase = true) } }
     Column(modifier.fillMaxSize()) {
@@ -686,7 +686,17 @@ private fun ContactsScreen(modifier: Modifier = Modifier) {
         HorizontalDivider()
         LazyColumn {
             items(contacts) { person ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp),
+                Row(Modifier.fillMaxWidth().clickable {
+                    onChat(
+                        Chat(
+                            name = person.name,
+                            message = person.status,
+                            time = "",
+                            initials = person.initials,
+                            tint = person.tint
+                        )
+                    )
+                }.padding(horizontal = 16.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp).clip(CircleShape).background(person.tint),
                         contentAlignment = Alignment.Center) {
