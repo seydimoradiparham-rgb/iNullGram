@@ -112,6 +112,8 @@ private fun INullGramApp() {
                                 context.dataStore.edit { preferences ->
                                     preferences[themeKey] = selected.name.lowercase()
                                 }
+                                context.getSharedPreferences("inull_keyboard", Context.MODE_PRIVATE)
+                                    .edit().putString("keyboard_theme", selected.name.lowercase()).apply()
                             }
                         },
                         onChat = { selectedChat = it },
