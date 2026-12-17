@@ -62,4 +62,7 @@ Project code is provided for development and experimentation. Telegram and Apple
 ### Latest keyboard additions
 - Left/right cursor navigation controls in the keyboard footer
 - Clearable recent emoji history
-- In-app keyboard test field in Settings
+- Scrollable emoji panel for smaller screens
+- Long-press globe to open Android keyboard selection
+- Keyboard resets to the alphabet layout when a new input session starts
+- In-app keyboard test field in Settings with shortcut tips
