@@ -245,12 +245,40 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))
         LazyColumn {
-            items(visibleChats) { chat ->
-                ChatRow(chat, onClick = { onChat(chat) })
-                HorizontalDivider(
-                    Modifier.padding(start = 82.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f)
-                )
+            if (visibleChats.isEmpty()) {
+                item {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 54.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Default.SearchOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(34.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            if (showArchived) "No archived chats" else "No chats found",
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            if (searchQuery.isBlank()) "Archived conversations will appear here."
+                            else "Try another name or keyword.",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                items(visibleChats) { chat ->
+                    ChatRow(chat, onClick = { onChat(chat) })
+                    HorizontalDivider(
+                        Modifier.padding(start = 82.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f)
+                    )
+                }
             }
         }
     }
