@@ -7,7 +7,9 @@ An Android Telegram client built with Kotlin and Jetpack Compose, aiming to recr
 
 - Added a Telegram sign-in screen preview from Settings.
 - The phone-number action is intentionally disabled until the official TDLib Android Java bindings and matching native libraries are packaged.
-- The keyboard now has one-shot Shift, tap haptics, and complete Enter key down/up events.
+- The keyboard includes English and Persian layouts, two symbol pages, categorized emoji, recent emoji history, SVG controls, and a context-aware built-in suggestion list.
+- Keyboard behavior includes sentence capitalization, Caps Lock, numeric/password-aware layouts, editor-specific Return actions, Unicode-aware deletion, clipboard paste, and a hide-keyboard control.
+- Keyboard preferences include persistent language selection, optional haptic feedback, and theme synchronization with the app.
 - Sample contacts, chats, and call history remain local preview data; they are not fetched from a Telegram account.
 
 ## Product direction
@@ -25,11 +27,15 @@ An Android Telegram client built with Kotlin and Jetpack Compose, aiming to recr
 - Persistent System / Light / Dark theme preference.
 - Chat list and contacts search using local demo data.
 - Conversation screen with a local message composer preview.
-- Dedicated Android input method: iNull Keyboard, with English, Persian, and symbol layouts.
-- In-app keyboard picker shortcut and a visual floating status capsule.
+- Dedicated Android input method: iNull Keyboard, with English, Persian, numeric, and two symbol layouts.
+- Categorized emoji panel with locally stored recent emoji.
+- Clipboard paste shortcut, hide-keyboard control, optional haptic feedback, and persistent keyboard language.
+- SVG keyboard icons, key press ripple feedback, and app-theme synchronization.
+- Custom launcher icon and keyboard-aware activity resizing.
+- In-app keyboard picker shortcut and a tappable Dynamic Island-inspired status capsule.
 - Android CI workflow that builds a debug APK.
 
-**Important:** The current chat list and messages are demo/local UI data. Telegram login, cloud synchronization, media transfer, real call history, notifications, and production account security are not connected yet. The keyboard and chat/contact data are early prototypes and still need device-level usability testing.
+**Important:** The current chat list and messages are demo/local UI data. Telegram login, cloud synchronization, media transfer, real call history, notifications, and production account security are not connected yet. The keyboard suggestion list is a small built-in dictionary, not an on-device AI prediction engine. The keyboard, launcher artwork, and chat/contact data are early prototypes and still need device-level usability testing.
 
 ## TDLib integration
 
