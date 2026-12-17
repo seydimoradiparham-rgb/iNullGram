@@ -589,6 +589,31 @@ class INullKeyboardService : InputMethodService() {
         val beforeCursor = currentInputConnection?.getTextBeforeCursor(80, 0)?.toString().orEmpty()
         val currentWord = beforeCursor.takeLastWhile { it.isLetter() }
         if (currentWord.isBlank()) {
+            val previousWord = beforeCursor.trimEnd().takeLastWhile { it.isLetter() }
+            if (previousWord.isNotBlank()) {
+                val nextWords = if (persian) {
+                    when (previousWord) {
+                        "سلام" -> listOf("خوبی؟", "چطوری؟", "دوست")
+                        "من" -> listOf("هم", "می‌خوام", "هستم")
+                        "خیلی" -> listOf("خوبه", "زیاد", "ممنونم")
+                        "چه" -> listOf("خبر؟", "کار", "جوری")
+                        "ممنون" -> listOf("ممنونم", "از", "خیلی")
+                        else -> emptyList()
+                    }
+                } else {
+                    when (previousWord.lowercase()) {
+                        "how" -> listOf("are", "is", "do")
+                        "thank" -> listOf("you", "you!")
+                        "see" -> listOf("you", "that", "this")
+                        "good" -> listOf("morning", "idea", "job")
+                        "i" -> listOf("am", "can", "will")
+                        "have" -> listOf("a", "been", "to")
+                        "are" -> listOf("you", "we", "they")
+                        else -> emptyList()
+                    }
+                }
+                if (nextWords.isNotEmpty()) return nextWords
+            }
             return if (persian) listOf("من", "سلام", "ممنون") else listOf("I", "The", "You")
         }
 
