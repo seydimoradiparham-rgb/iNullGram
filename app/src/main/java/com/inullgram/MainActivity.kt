@@ -159,6 +159,11 @@ private fun MainShell(
 
 @Composable
 private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
+    var searchQuery by remember { mutableStateOf("") }
+    val visibleChats = remember(searchQuery) {
+        if (searchQuery.isBlank()) demoChats
+        else demoChats.filter { it.name.contains(searchQuery, ignoreCase = true) || it.message.contains(searchQuery, ignoreCase = true) }
+    }
     Column(modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp),
@@ -179,7 +184,19 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
         ) {
             Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(8.dp))
-            Text("Search", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
+            androidx.compose.material3.TextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
+                )
+            )
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
@@ -189,7 +206,7 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))
         LazyColumn {
-            items(demoChats) { chat ->
+            items(visibleChats) { chat ->
                 ChatRow(chat, onClick = { onChat(chat) })
                 HorizontalDivider(
                     Modifier.padding(start = 82.dp),
@@ -235,6 +252,8 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
 
 @Composable
 private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
+    var draft by remember(chat.name) { mutableStateOf("") }
+    var sentMessages by remember(chat.name) { mutableStateOf(emptyList<String>()) }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().background(MaterialTheme.colorScheme.surface)
@@ -250,8 +269,28 @@ private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Icon(Icons.Default.Call, null, tint = MaterialTheme.colorScheme.primary)
         }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text("Your messages will appear here", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp),
+            reverseLayout = true,
+            contentPadding = PaddingValues(vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(sentMessages.reversed()) { message ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Box(
+                        Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xFF248BDA)).padding(horizontal = 13.dp, vertical = 9.dp)
+                    ) {
+                        Text(message, color = Color.White, fontSize = 15.sp)
+                    }
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text("This is a local preview. Telegram sync is not connected yet.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+            }
         }
         Row(
             Modifier.fillMaxWidth().navigationBarsPadding().background(MaterialTheme.colorScheme.surface)
@@ -261,12 +300,29 @@ private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
             Icon(Icons.Default.AttachFile, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))
             OutlinedTextField(
-                value = "", onValueChange = {}, placeholder = { Text("Message") },
-                modifier = Modifier.weight(1f), shape = RoundedCornerShape(22.dp),
+                value = draft,
+                onValueChange = { draft = it },
+                placeholder = { Text("Message") },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(22.dp),
                 singleLine = true
             )
             Spacer(Modifier.width(8.dp))
-            Icon(Icons.Default.Mic, null, tint = MaterialTheme.colorScheme.primary)
+            IconButton(
+                onClick = {
+                    if (draft.isNotBlank()) {
+                        sentMessages = sentMessages + draft.trim()
+                        draft = ""
+                    }
+                },
+                enabled = draft.isNotBlank()
+            ) {
+                Icon(
+                    if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send,
+                    contentDescription = "Send",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }
