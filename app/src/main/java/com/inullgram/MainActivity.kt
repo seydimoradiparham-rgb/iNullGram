@@ -516,6 +516,46 @@ private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, o
                 .background(MaterialTheme.colorScheme.surface).padding(16.dp)
         ) {
             Text("Keyboard", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Spacer(Modifier.height(8.dp))
+            val inputManager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+            val keyboardEnabled = inputManager.enabledInputMethodList.any { it.packageName == context.packageName }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        if (keyboardEnabled) Icons.Default.CheckCircle else Icons.Default.Info,
+                        contentDescription = null,
+                        tint = if (keyboardEnabled) Color(0xFF35A76B) else MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (keyboardEnabled) "iNull Keyboard is enabled" else "iNull Keyboard is not enabled yet",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            if (keyboardEnabled) "You can select it from the keyboard switcher."
+                            else "Enable it in Android settings, then return here.",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        if (keyboardEnabled) "READY" else "SETUP",
+                        color = if (keyboardEnabled) Color(0xFF35A76B) else MaterialTheme.colorScheme.primary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
             Spacer(Modifier.height(6.dp))
             Text("Use the dedicated English and Persian iNull Keyboard layouts.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
