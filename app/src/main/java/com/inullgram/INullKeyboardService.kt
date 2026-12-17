@@ -94,7 +94,7 @@ class INullKeyboardService : InputMethodService() {
         if (capFlags == 0) return false
         if (capFlags and (InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) != 0) return true
         val before = currentInputConnection?.getTextBeforeCursor(8, 0)?.toString().orEmpty()
-        return before.isBlank() || before.lastOrNull() in setOf('.', '!', '?', '؟', '۔', '\\n')
+        return before.isBlank() || before.trimEnd().lastOrNull() in setOf('.', '!', '?', '؟', '۔', '\n')
     }
 
     private fun buildKeyboard(): View {
@@ -365,7 +365,7 @@ class INullKeyboardService : InputMethodService() {
             "," -> if (persian) "،" else ","
             "return" -> "return"
             "⇧" -> if (shifted || capsLock) "⬆" else "⇧"
-            else -> if (shifted && !persian && label.length == 1) label.uppercase() else label
+            else -> if ((shifted || capsLock) && !persian && label.length == 1) label.uppercase() else label
         }
         textSize = when (label) {
             "space" -> 15f
