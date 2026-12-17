@@ -125,10 +125,6 @@ class INullKeyboardService : InputMethodService() {
 
         if (!passwordInput && !numericInput && !emailOrUriInput) {
             addSuggestions(root)
-        } else {
-            root.addView(View(this), LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(39)
-            ))
         }
 
         val rows = when {
@@ -202,7 +198,7 @@ class INullKeyboardService : InputMethodService() {
             gravity = Gravity.CENTER
         }
         val inset = when (rowIndex) {
-            1 -> dp(15)
+            1 -> if (numericInput) 0 else dp(15)
             2 -> 0
             else -> 0
         }
@@ -213,14 +209,14 @@ class INullKeyboardService : InputMethodService() {
             val weight = if (special) 1.45f else 1f
             line.addView(
                 makeKey(label, special),
-                LinearLayout.LayoutParams(0, dp(48), weight).apply {
+                LinearLayout.LayoutParams(0, dp(if (numericInput) 41 else 48), weight).apply {
                     setMargins(dp(2), dp(3), dp(2), dp(3))
                 }
             )
         }
         root.addView(
             line,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54))
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(if (numericInput) 47 else 54))
         )
     }
 
@@ -540,9 +536,33 @@ class INullKeyboardService : InputMethodService() {
         }
 
         val dictionary = if (persian) {
-            listOf("سلام", "سلامتی", "سلامت", "من", "ممنون", "میشه", "می‌شود", "برای", "باشه", "خوب", "خوبه", "هستم", "هست", "این", "اون", "چطوری")
+            listOf(
+                "سلام", "سلامتی", "سلامت", "سلامتیت", "من", "ممنون", "ممنونم",
+                "میشه", "می‌شود", "میتونم", "می‌تونم", "برای", "باشه", "باش",
+                "خوب", "خوبه", "خوبم", "هستم", "هست", "این", "اون", "چطوری",
+                "چطور", "چی", "چرا", "کجا", "الان", "بعد", "امروز", "فردا",
+                "لطفا", "لطفاً", "آره", "نه", "حتما", "حتماً", "درسته", "عالی"
+            )
         } else {
-            listOf("hello", "help", "here", "he", "hey", "the", "there", "their", "this", "that", "thanks", "thank", "you", "your", "yes", "yeah", "good", "great", "going", "have", "how", "what", "when", "where")
+            listOf(
+                "hello", "help", "here", "he", "hey", "hello", "the", "there",
+                "their", "this", "that", "thanks", "thank", "you", "your", "yes",
+                "yeah", "good", "great", "going", "have", "how", "what", "when",
+                "where", "which", "who", "why", "will", "with", "would", "want",
+                "was", "were", "can", "could", "come", "cool", "create", "check",
+                "please", "people", "because", "about", "after", "again", "all",
+                "and", "are", "as", "at", "back", "best", "better", "but", "by",
+                "day", "do", "does", "done", "even", "every", "feel", "find",
+                "for", "from", "get", "give", "go", "going", "great", "had",
+                "has", "hello", "her", "him", "his", "home", "hope", "if", "in",
+                "into", "it", "its", "just", "know", "like", "look", "love",
+                "make", "many", "maybe", "more", "most", "much", "my", "new",
+                "not", "now", "of", "on", "one", "only", "or", "our", "out",
+                "over", "really", "right", "see", "some", "still", "take",
+                "than", "then", "think", "time", "too", "up", "use", "very",
+                "way", "we", "well", "what", "when", "where", "which", "who",
+                "work", "world", "would", "write"
+            )
         }
         val matches = dictionary.filter {
             it.startsWith(currentWord, ignoreCase = !persian) && !it.equals(currentWord, ignoreCase = !persian)
