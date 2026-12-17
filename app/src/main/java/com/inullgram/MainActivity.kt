@@ -413,6 +413,7 @@ private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, o
     val keyboardPrefs = remember { context.getSharedPreferences("inull_keyboard", Context.MODE_PRIVATE) }
     var hapticsEnabled by remember { mutableStateOf(keyboardPrefs.getBoolean("haptics_enabled", true)) }
     var persianLayout by remember { mutableStateOf(keyboardPrefs.getBoolean("persian_layout", false)) }
+    var keyboardTestText by remember { mutableStateOf("") }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text(
             "Settings", Modifier.fillMaxWidth().statusBarsPadding().padding(18.dp),
@@ -506,6 +507,24 @@ private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, o
                     enabled = !persianLayout
                 ) { Text("فارسی") }
             }
+            Spacer(Modifier.height(14.dp))
+            Text("Try your keyboard", fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = keyboardTestText,
+                onValueChange = { keyboardTestText = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Type something here…") },
+                minLines = 2,
+                maxLines = 4,
+                trailingIcon = {
+                    IconButton(onClick = { keyboardTestText = "" }) {
+                        Icon(Icons.Default.Close, contentDescription = "Clear test text")
+                    }
+                }
+            )
+            Text("Use this field to check language switching, suggestions and punctuation.",
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
                 onClick = {
