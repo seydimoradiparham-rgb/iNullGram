@@ -1,10 +1,12 @@
 package com.inullgram
 
 import android.content.res.Configuration
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.PictureDrawable
+import android.graphics.drawable.RippleDrawable
 import android.text.InputType
 import android.inputmethodservice.InputMethodService
 import android.view.Gravity
@@ -417,11 +419,16 @@ class INullKeyboardService : InputMethodService() {
             "☺" -> setSvgIcon(this, "emoji", 23)
             "return" -> if (returnActionLabel() == "return") setSvgIcon(this, "return", 21)
         }
-        background = GradientDrawable().apply {
+        val keyShape = GradientDrawable().apply {
             setColor(if (special) specialBackground else keyBackground)
             cornerRadius = dp(7).toFloat()
             setStroke(dp(1), if (dark) Color.rgb(72, 72, 76) else Color.rgb(198, 200, 205))
         }
+        background = RippleDrawable(
+            ColorStateList.valueOf(if (dark) Color.argb(48, 255, 255, 255) else Color.argb(38, 0, 0, 0)),
+            keyShape,
+            keyShape.constantState?.newDrawable()
+        )
         elevation = dp(if (special) 0 else 1).toFloat()
         isHapticFeedbackEnabled = true
 
