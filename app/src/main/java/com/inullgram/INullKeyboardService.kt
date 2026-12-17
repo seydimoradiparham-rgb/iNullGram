@@ -377,28 +377,40 @@ class INullKeyboardService : InputMethodService() {
         ).apply { setMargins(dp(3), dp(4), dp(3), dp(1)) })
     }
 
+    private fun returnActionLabel(): String {
+        return when (currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION)) {
+            EditorInfo.IME_ACTION_GO -> "go"
+            EditorInfo.IME_ACTION_SEARCH -> "search"
+            EditorInfo.IME_ACTION_SEND -> "send"
+            EditorInfo.IME_ACTION_NEXT -> "next"
+            EditorInfo.IME_ACTION_DONE -> "done"
+            EditorInfo.IME_ACTION_PREVIOUS -> "previous"
+            else -> "return"
+        }
+    }
+
     private fun makeKey(label: String, special: Boolean): TextView = TextView(this).apply {
         text = when (label) {
             "space" -> if (persian) "فارسی" else "English"
             "," -> if (persian) "،" else ","
-            "return" -> "return"
+            "return" -> returnActionLabel()
             "⇧" -> if (shifted || capsLock) "⬆" else "⇧"
             else -> if ((shifted || capsLock) && !persian && label.length == 1) label.uppercase() else label
         }
         textSize = when (label) {
             "space" -> 15f
-            "return" -> 14f
+            "return" -> if (returnActionLabel() == "return") 14f else 11f
             "☺" -> 23f
             else -> 21f
         }
-        setTextColor(primaryText)
+        setTextColor(if (label == "return" && returnActionLabel() != "return") Color.rgb(36, 139, 218) else primaryText)
         gravity = Gravity.CENTER
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         when (label) {
             "⇧" -> setSvgIcon(this, "shift", 23)
             "⌫" -> setSvgIcon(this, "backspace", 22)
             "☺" -> setSvgIcon(this, "emoji", 23)
-            "return" -> setSvgIcon(this, "return", 21)
+            "return" -> if (returnActionLabel() == "return") setSvgIcon(this, "return", 21)
         }
         background = GradientDrawable().apply {
             setColor(if (special) specialBackground else keyBackground)
