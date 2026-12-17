@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.PictureDrawable
+import android.text.InputType
 import android.inputmethodservice.InputMethodService
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
@@ -22,6 +23,27 @@ class INullKeyboardService : InputMethodService() {
     private var symbols = false
     private var emojiMode = false
     private var emojiCategory = 0
+
+    private val inputClass: Int
+        get() = currentInputEditorInfo?.inputType?.and(InputType.TYPE_MASK_CLASS)
+            ?: InputType.TYPE_CLASS_TEXT
+
+    private val numericInput: Boolean
+        get() = inputClass == InputType.TYPE_CLASS_NUMBER ||
+            inputClass == InputType.TYPE_CLASS_PHONE
+
+    private val passwordInput: Boolean
+        get() {
+            val type = currentInputEditorInfo?.inputType ?: return false
+            val variation = type and InputType.TYPE_MASK_VARIATION
+            return (inputClass == InputType.TYPE_CLASS_TEXT &&
+                variation in setOf(
+                    InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                    InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                    InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+                )) || (inputClass == InputType.TYPE_CLASS_NUMBER &&
+                variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+        }
 
     private val dark: Boolean
         get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -56,9 +78,21 @@ class INullKeyboardService : InputMethodService() {
             return root
         }
 
-        addSuggestions(root)
+        if (!passwordInput && !numericInput) {
+            addSuggestions(root)
+        } else {
+            root.addView(View(this), LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(39)
+            ))
+        }
 
         val rows = when {
+            numericInput -> listOf(
+                listOf("1", "2", "3"),
+                listOf("4", "5", "6"),
+                listOf("7", "8", "9"),
+                listOf("00", "0", "⌫")
+            )
             symbols -> listOf(
                 listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
                 listOf("@", "#", "$", "%", "&", "-", "+", "(", ")", "/"),
@@ -145,14 +179,24 @@ class INullKeyboardService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        val keys = listOf(
-            Triple(if (symbols) "ABC" else if (persian) "۱۲۳" else "123", 1.15f, true),
-            Triple("☺", 0.78f, true),
-            Triple(if (persian) "،" else ",", 0.62f, true),
-            Triple("space", 3.45f, false),
-            Triple(".", 0.62f, true),
-            Triple("return", 1.35f, true)
-        )
+        val keys = if (numericInput) {
+            listOf(
+                Triple("☺", 0.82f, true),
+                Triple(",", 0.62f, true),
+                Triple("space", 3.25f, false),
+                Triple(".", 0.62f, true),
+                Triple("return", 1.35f, true)
+            )
+        } else {
+            listOf(
+                Triple(if (symbols) "ABC" else if (persian) "۱۲۳" else "123", 1.15f, true),
+                Triple("☺", 0.78f, true),
+                Triple(if (persian) "،" else ",", 0.62f, true),
+                Triple("space", 3.45f, false),
+                Triple(".", 0.62f, true),
+                Triple("return", 1.35f, true)
+            )
+        }
         keys.forEach { (label, weight, special) ->
             line.addView(
                 makeKey(label, special),
