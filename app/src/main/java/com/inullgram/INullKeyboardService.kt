@@ -2,9 +2,9 @@ package com.inullgram
 
 import android.inputmethodservice.InputMethodService
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.InputConnection
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.graphics.Color
@@ -54,7 +54,7 @@ class INullKeyboardService : InputMethodService() {
     }
 
     private fun makeKey(label: String): TextView = TextView(this).apply {
-        text = when (label) { "␠" -> if (persian) "فارسی" else "English"; else -> label }
+        text = when (label) { "␠" -> if (persian) "فارسی" else "English"; "⇧" -> if (shifted) "⬆" else "⇧"; else -> label }
         textSize = if (label == "␠") 14f else 18f
         setTextColor(Color.rgb(35, 39, 45))
         gravity = Gravity.CENTER
@@ -63,17 +63,19 @@ class INullKeyboardService : InputMethodService() {
             setColor(if (label in listOf("⇧", "⌫", "↵", "?123", "۱۲۳", "🌐", ",", "،", ".")) Color.rgb(190, 199, 211) else Color.WHITE)
             cornerRadius = dp(7).toFloat()
         }
+        isHapticFeedbackEnabled = true
         setOnClickListener {
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             when (label) {
-                "🌐" -> { persian = !persian; setInputView(buildKeyboard()) }
-                "⇧" -> { shifted = !shifted; text = if (shifted) "⬆" else "⇧" }
+                "🌐" -> { persian = !persian; symbols = false; shifted = false; setInputView(buildKeyboard()) }
+                "⇧" -> { shifted = !shifted; setInputView(buildKeyboard()) }
                 "⌫" -> currentInputConnection?.deleteSurroundingText(1, 0)
-                "↵" -> currentInputConnection?.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER))
+                "↵" -> {\n                    currentInputConnection?.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER))\n                    currentInputConnection?.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER))\n                }
                 "␠" -> currentInputConnection?.commitText(" ", 1)
                 "?123", "۱۲۳" -> { symbols = !symbols; setInputView(buildKeyboard()) }
                 "ABC" -> { symbols = false; setInputView(buildKeyboard()) }
                 ",", "،", "." -> currentInputConnection?.commitText(label, 1)
-                else -> currentInputConnection?.commitText(if (shifted) label.uppercase() else label, 1)
+                else -> {\n                    currentInputConnection?.commitText(if (shifted) label.uppercase() else label, 1)\n                    if (shifted) { shifted = false; setInputView(buildKeyboard()) }\n                }
             }
         }
     }
