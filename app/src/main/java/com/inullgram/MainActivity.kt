@@ -1,6 +1,7 @@
 package com.inullgram
 
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
@@ -18,6 +19,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +54,8 @@ private val demoChats = listOf(
 )
 
 private val Blue = Color(0xFF248BDA)
+private val Context.dataStore by preferencesDataStore(name = "inullgram_settings")
+private val themeKey = stringPreferencesKey("theme")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,7 +66,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun INullGramApp() {
-    var choice by remember { mutableStateOf(ThemeChoice.SYSTEM) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val savedTheme by context.dataStore.data.map { it[themeKey] ?: "system" }.collectAsState(initial = "system")
+    val choice = when (savedTheme) {
+        "light" -> ThemeChoice.LIGHT
+        "dark" -> ThemeChoice.DARK
+        else -> ThemeChoice.SYSTEM
+    }
     var tab by remember { mutableStateOf(AppTab.CHATS) }
     var selectedChat by remember { mutableStateOf<Chat?>(null) }
     val dark = when (choice) {
@@ -87,7 +103,13 @@ private fun INullGramApp() {
                         tab = tab,
                         onTab = { tab = it },
                         themeChoice = choice,
-                        onTheme = { choice = it },
+                        onTheme = { selected ->
+                            scope.launch {
+                                context.dataStore.edit { preferences ->
+                                    preferences[themeKey] = selected.name.lowercase()
+                                }
+                            }
+                        },
                         onChat = { selectedChat = it }
                     )
                 }
