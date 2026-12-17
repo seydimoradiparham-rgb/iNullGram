@@ -32,10 +32,6 @@ class INullKeyboardService : InputMethodService() {
         get() = getSharedPreferences("inull_keyboard", MODE_PRIVATE)
             .getBoolean("haptics_enabled", true)
 
-    private fun keyHaptic() {
-        if (hapticsEnabled) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-    }
-
     private val inputClass: Int
         get() = currentInputEditorInfo?.inputType?.and(InputType.TYPE_MASK_CLASS)
             ?: InputType.TYPE_CLASS_TEXT
@@ -464,7 +460,7 @@ class INullKeyboardService : InputMethodService() {
             setOnLongClickListener {
                 capsLock = !capsLock
                 shifted = capsLock
-                keyHaptic()
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 refreshKeyboard()
                 true
             }
@@ -472,14 +468,14 @@ class INullKeyboardService : InputMethodService() {
 
         if (label == "⌫") {
             setOnLongClickListener {
-                keyHaptic()
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 deletePreviousWord()
                 true
             }
         }
 
         setOnClickListener {
-            keyHaptic()
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             when (label) {
                 "🌐" -> toggleLanguage()
                 "⇧" -> {
