@@ -21,6 +21,7 @@ class INullKeyboardService : InputMethodService() {
     private var shifted = false
     private var symbols = false
     private var emojiMode = false
+    private var emojiCategory = 0
 
     private val dark: Boolean
         get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -96,7 +97,9 @@ class INullKeyboardService : InputMethodService() {
                 textSize = 16f
                 gravity = Gravity.CENTER
                 setTextColor(primaryText)
-                setOnClickListener { commitSuggestion(word) }
+                isEnabled = word.isNotBlank() && word != currentTypedWord()
+                alpha = if (isEnabled) 1f else 0.42f
+                setOnClickListener { if (isEnabled) commitSuggestion(word) }
             }
             strip.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
             if (index < 2) {
@@ -194,36 +197,67 @@ class INullKeyboardService : InputMethodService() {
 
     private fun addEmojiPanel(root: LinearLayout) {
         val title = TextView(this).apply {
-            text = "☺       iNull Emoji"
+            text = "iNull Emoji"
             textSize = 17f
             gravity = Gravity.CENTER
             setTextColor(primaryText)
         }
         root.addView(title, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(42)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
         ))
-        val emojis = listOf(
-            listOf("😀", "😃", "😄", "😁", "😊", "🥰", "😍"),
-            listOf("😂", "🤣", "😉", "😎", "😭", "😴", "🤔"),
-            listOf("❤️", "🩷", "💙", "✨", "🔥", "👍", "🙏")
-        )
-        emojis.forEach { row ->
-            val line = LinearLayout(this).apply {
+
+        val categories = listOf("Smileys", "Hearts", "Nature", "Food", "Symbols")
+        val categoryBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        categories.forEachIndexed { index, name ->
+            val tab = TextView(this).apply {
+                text = name
+                textSize = 11f
                 gravity = Gravity.CENTER
+                setTextColor(if (emojiCategory == index) Color.WHITE else secondaryText)
+                background = GradientDrawable().apply {
+                    setColor(if (emojiCategory == index) Color.rgb(36, 139, 218) else Color.TRANSPARENT)
+                    cornerRadius = dp(12).toFloat()
+                }
+                setPadding(dp(8), dp(7), dp(8), dp(7))
+                setOnClickListener {
+                    emojiCategory = index
+                    refreshKeyboard()
+                }
             }
+            categoryBar.addView(tab, LinearLayout.LayoutParams(0, dp(34), 1f))
+        }
+        root.addView(categoryBar)
+
+        val groups = listOf(
+            listOf("😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😍","🥰","😘","😋","😎","🤔","🤗","😭","😴","🥳","🤩","😌","😏","😬","🤯"),
+            listOf("❤️","🩷","🧡","💛","💚","💙","🩵","💜","🖤","🤍","🤎","💔","❣️","💕","💞","💓","💗","💖","💘","💝","💟","♥️","💌","💋"),
+            listOf("🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐸","🐵","🐧","🐦","🦋","🌸","🌹","🌻","🌈","⭐","🌙","☀️","🍀","🌍","🔥","🌊"),
+            listOf("🍎","🍐","🍊","🍋","🍌","🍉","🍇","🍓","🫐","🍒","🍑","🥭","🍍","🥝","🍅","🥑","🍕","🍔","🍟","🌮","🍣","🍩","🍪","🎂","🍫","☕","🧋","🥤"),
+            listOf("✨","⭐","🌟","💫","⚡","🔥","🎉","🎈","🎁","🏆","🎵","🎧","📱","💻","⌚","📷","🚀","✈️","🚗","❤️‍🔥","✅","❌","❓","❗","💯","♻️","🔔","🔒")
+        )
+        val selected = groups[emojiCategory]
+        selected.chunked(7).forEach { row ->
+            val line = LinearLayout(this).apply { gravity = Gravity.CENTER }
             row.forEach { emoji ->
                 val key = TextView(this).apply {
                     text = emoji
-                    textSize = 25f
+                    textSize = 24f
                     gravity = Gravity.CENTER
                     setOnClickListener {
                         currentInputConnection?.commitText(emoji, 1)
                     }
                 }
-                line.addView(key, LinearLayout.LayoutParams(0, dp(48), 1f))
+                line.addView(key, LinearLayout.LayoutParams(0, dp(43), 1f))
+            }
+            repeat(7 - row.size) {
+                line.addView(View(this), LinearLayout.LayoutParams(0, dp(43), 1f))
             }
             root.addView(line)
         }
+
         val back = makeKey("ABC", true).apply {
             setOnClickListener {
                 emojiMode = false
@@ -231,8 +265,8 @@ class INullKeyboardService : InputMethodService() {
             }
         }
         root.addView(back, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(43)
-        ).apply { setMargins(dp(3), dp(5), dp(3), dp(2)) })
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+        ).apply { setMargins(dp(3), dp(4), dp(3), dp(1)) })
     }
 
     private fun makeKey(label: String, special: Boolean): TextView = TextView(this).apply {
@@ -340,10 +374,16 @@ class INullKeyboardService : InputMethodService() {
         val matches = dictionary.filter {
             it.startsWith(currentWord, ignoreCase = !persian) && !it.equals(currentWord, ignoreCase = !persian)
         }.distinct().take(3)
-        return if (matches.isEmpty()) listOf(currentWord, " ", "⋯") else matches
+        return if (matches.isEmpty()) listOf(currentWord, "", "") else matches
+    }
+
+    private fun currentTypedWord(): String {
+        val beforeCursor = currentInputConnection?.getTextBeforeCursor(80, 0)?.toString().orEmpty()
+        return beforeCursor.takeLastWhile { it.isLetter() }
     }
 
     private fun commitSuggestion(suggestion: String) {
+        if (suggestion.isBlank() || suggestion == currentTypedWord()) return
         val connection = currentInputConnection ?: return
         val beforeCursor = connection.getTextBeforeCursor(100, 0)?.toString().orEmpty()
         val currentWord = beforeCursor.takeLastWhile { it.isLetter() }
