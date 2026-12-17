@@ -89,16 +89,14 @@ class INullKeyboardService : InputMethodService() {
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(5))
         }
-        val suggestions = if (persian) listOf("من", "و", "به") else listOf("I", "We", "The")
+        val suggestions = buildSuggestions()
         suggestions.forEachIndexed { index, word ->
             val item = TextView(this).apply {
                 text = word
                 textSize = 16f
                 gravity = Gravity.CENTER
                 setTextColor(primaryText)
-                setOnClickListener {
-                    currentInputConnection?.commitText("$word ", 1)
-                }
+                setOnClickListener { commitSuggestion(word) }
             }
             strip.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
             if (index < 2) {
@@ -288,9 +286,15 @@ class INullKeyboardService : InputMethodService() {
                     shifted = !shifted
                     refreshKeyboard()
                 }
-                "⌫" -> currentInputConnection?.deleteSurroundingText(1, 0)
+                "⌫" -> {
+                    currentInputConnection?.deleteSurroundingText(1, 0)
+                    refreshKeyboard()
+                }
                 "return" -> sendEnter()
-                "space" -> currentInputConnection?.commitText(" ", 1)
+                "space" -> {
+                    currentInputConnection?.commitText(" ", 1)
+                    refreshKeyboard()
+                }
                 "123", "۱۲۳" -> {
                     symbols = true
                     refreshKeyboard()
@@ -305,9 +309,11 @@ class INullKeyboardService : InputMethodService() {
                 }
                 ",", "،", ".", "?", "!", "@", "#", "$", "%", "&", "-", "+", "(", ")", "/", "*", ":", ";" ->
                     currentInputConnection?.commitText(label, 1)
+                    refreshKeyboard()
                 else -> {
                     val value = if (shifted && !persian) label.uppercase() else label
                     currentInputConnection?.commitText(value, 1)
+                    refreshKeyboard()
                     if (shifted && !persian) {
                         shifted = false
                         refreshKeyboard()
@@ -317,6 +323,35 @@ class INullKeyboardService : InputMethodService() {
         }
     }
 
+
+    private fun buildSuggestions(): List<String> {
+        val beforeCursor = currentInputConnection?.getTextBeforeCursor(80, 0)?.toString().orEmpty()
+        val currentWord = beforeCursor.takeLastWhile { it.isLetter() }
+        if (currentWord.isBlank()) {
+            return if (persian) listOf("من", "سلام", "ممنون") else listOf("I", "The", "You")
+        }
+
+        val dictionary = if (persian) {
+            listOf("سلام", "سلامتی", "سلامت", "من", "ممنون", "میشه", "می‌شود", "برای", "باشه", "خوب", "خوبه", "هستم", "هست", "این", "اون", "چطوری")
+        } else {
+            listOf("hello", "help", "here", "he", "hey", "the", "there", "their", "this", "that", "thanks", "thank", "you", "your", "yes", "yeah", "good", "great", "going", "have", "how", "what", "when", "where")
+        }
+        val matches = dictionary.filter {
+            it.startsWith(currentWord, ignoreCase = !persian) && !it.equals(currentWord, ignoreCase = !persian)
+        }.distinct().take(3)
+        return if (matches.isEmpty()) listOf(currentWord, " ", "⋯") else matches
+    }
+
+    private fun commitSuggestion(suggestion: String) {
+        val connection = currentInputConnection ?: return
+        val beforeCursor = connection.getTextBeforeCursor(100, 0)?.toString().orEmpty()
+        val currentWord = beforeCursor.takeLastWhile { it.isLetter() }
+        if (currentWord.isNotEmpty()) {
+            connection.deleteSurroundingText(currentWord.length, 0)
+        }
+        connection.commitText("$suggestion ", 1)
+        refreshKeyboard()
+    }
 
     private fun setSvgIcon(view: TextView, name: String, sizeDp: Int) {
         try {
