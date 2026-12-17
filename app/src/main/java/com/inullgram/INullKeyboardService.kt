@@ -307,9 +307,10 @@ class INullKeyboardService : InputMethodService() {
                     emojiMode = true
                     refreshKeyboard()
                 }
-                ",", "،", ".", "?", "!", "@", "#", "$", "%", "&", "-", "+", "(", ")", "/", "*", ":", ";" ->
+                ",", "،", ".", "?", "!", "@", "#", "$", "%", "&", "-", "+", "(", ")", "/", "*", ":", ";" -> {
                     currentInputConnection?.commitText(label, 1)
                     refreshKeyboard()
+                }
                 else -> {
                     val value = if (shifted && !persian) label.uppercase() else label
                     currentInputConnection?.commitText(value, 1)
