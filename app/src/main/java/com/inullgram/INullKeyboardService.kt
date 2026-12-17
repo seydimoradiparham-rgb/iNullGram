@@ -286,6 +286,24 @@ class INullKeyboardService : InputMethodService() {
         }
         val spacer = View(this)
         footer.addView(globe, LinearLayout.LayoutParams(dp(44), dp(42)))
+
+        fun addCursorButton(symbol: String, keyCode: Int, description: String) {
+            val control = TextView(this).apply {
+                text = symbol
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setTextColor(secondaryText)
+                contentDescription = description
+                setOnClickListener {
+                    val connection = currentInputConnection
+                    connection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+                    connection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+                }
+            }
+            footer.addView(control, LinearLayout.LayoutParams(dp(34), dp(42)))
+        }
+        addCursorButton("‹", KeyEvent.KEYCODE_DPAD_LEFT, "Move cursor left")
+        addCursorButton("›", KeyEvent.KEYCODE_DPAD_RIGHT, "Move cursor right")
         footer.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
 
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -366,6 +384,23 @@ class INullKeyboardService : InputMethodService() {
             .getString("recent_emojis", "").orEmpty()
             .split("|").filter { it.isNotBlank() }
         val selected = if (emojiCategory == 5) recent else groups[emojiCategory]
+        if (emojiCategory == 5 && recent.isNotEmpty()) {
+            val clearRecent = TextView(this).apply {
+                text = "Clear recent"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(36, 139, 218))
+                setPadding(dp(8), dp(5), dp(8), dp(5))
+                setOnClickListener {
+                    getSharedPreferences("inull_keyboard", MODE_PRIVATE).edit()
+                        .remove("recent_emojis").apply()
+                    refreshKeyboard()
+                }
+            }
+            root.addView(clearRecent, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(30)
+            ))
+        }
         if (selected.isEmpty()) {
             root.addView(TextView(this).apply {
                 text = "Your recent emojis will appear here"
