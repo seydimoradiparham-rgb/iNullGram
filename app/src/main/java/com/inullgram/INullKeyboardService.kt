@@ -135,7 +135,7 @@ class INullKeyboardService : InputMethodService() {
                 setPadding(dp(4), dp(5), dp(4), dp(8))
             }
             addEmojiPanel(emojiContent)
-            emojiScroll.addView(emojiContent, android.widget.ScrollView.LayoutParams(
+            emojiScroll.addView(emojiContent, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ))
