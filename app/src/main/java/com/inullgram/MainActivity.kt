@@ -390,14 +390,57 @@ private data class LocalMessage(
 
 private val localChatMessages = mutableStateMapOf<String, List<LocalMessage>>()
 
+private fun readLocalMessages(context: Context, chatName: String): List<LocalMessage> {
+    return try {
+        val raw = context.getSharedPreferences("inull_chat_history", Context.MODE_PRIVATE)
+            .getString(chatName, "[]") ?: "[]"
+        val array = org.json.JSONArray(raw)
+        buildList {
+            for (index in 0 until array.length()) {
+                val item = array.getJSONObject(index)
+                add(LocalMessage(
+                    id = item.optLong("id", System.currentTimeMillis() + index),
+                    text = item.optString("text"),
+                    time = item.optString("time"),
+                    outgoing = item.optBoolean("outgoing", true)
+                ))
+            }
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+}
+
+private fun saveLocalMessages(context: Context, chatName: String, messages: List<LocalMessage>) {
+    val array = org.json.JSONArray()
+    messages.forEach { message ->
+        array.put(org.json.JSONObject().apply {
+            put("id", message.id)
+            put("text", message.text)
+            put("time", message.time)
+            put("outgoing", message.outgoing)
+        })
+    }
+    context.getSharedPreferences("inull_chat_history", Context.MODE_PRIVATE)
+        .edit().putString(chatName, array.toString()).apply()
+}
+
 @Composable
 private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var historyLoaded by remember(chat.name) { mutableStateOf(false) }
     var draft by remember(chat.name) { mutableStateOf("") }
     var searchOpen by remember(chat.name) { mutableStateOf(false) }
     var searchQuery by remember(chat.name) { mutableStateOf("") }
     var showProfile by remember(chat.name) { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
     var showAttach by remember { mutableStateOf(false) }
+    LaunchedEffect(chat.name) {
+        if (!historyLoaded) {
+            localChatMessages[chat.name] = readLocalMessages(context, chat.name)
+            historyLoaded = true
+        }
+    }
     val messages = localChatMessages[chat.name] ?: emptyList()
     val visibleMessages = remember(messages, searchQuery) {
         if (searchQuery.isBlank()) messages else messages.filter {
@@ -440,7 +483,11 @@ private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
                     DropdownMenuItem(
                         text = { Text("Clear local chat") },
                         leadingIcon = { Icon(Icons.Default.DeleteOutline, null) },
-                        onClick = { localChatMessages[chat.name] = emptyList(); showMore = false }
+                        onClick = {
+                            localChatMessages[chat.name] = emptyList()
+                            saveLocalMessages(context, chat.name, emptyList())
+                            showMore = false
+                        }
                     )
                 }
             }
@@ -526,15 +573,24 @@ private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
                 DropdownMenu(expanded = showAttach, onDismissRequest = { showAttach = false }) {
                     DropdownMenuItem(
                         text = { Text("Photo / video") }, leadingIcon = { Icon(Icons.Default.Image, null) },
-                        onClick = { showAttach = false }
+                        onClick = {
+                            showAttach = false
+                            android.widget.Toast.makeText(context, "Media picker will be enabled in a later build.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
                     )
                     DropdownMenuItem(
                         text = { Text("File") }, leadingIcon = { Icon(Icons.Default.InsertDriveFile, null) },
-                        onClick = { showAttach = false }
+                        onClick = {
+                            showAttach = false
+                            android.widget.Toast.makeText(context, "File sharing will be enabled in a later build.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
                     )
                     DropdownMenuItem(
                         text = { Text("Location") }, leadingIcon = { Icon(Icons.Default.LocationOn, null) },
-                        onClick = { showAttach = false }
+                        onClick = {
+                            showAttach = false
+                            android.widget.Toast.makeText(context, "Location sharing is not available in this preview.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
                     )
                 }
             }
@@ -552,9 +608,11 @@ private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
                 onClick = {
                     if (draft.isNotBlank()) {
                         val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
-                        localChatMessages[chat.name] = messages + LocalMessage(
+                        val updated = messages + LocalMessage(
                             id = System.currentTimeMillis(), text = draft.trim(), time = now
                         )
+                        localChatMessages[chat.name] = updated
+                        saveLocalMessages(context, chat.name, updated)
                         draft = ""
                     }
                 },
