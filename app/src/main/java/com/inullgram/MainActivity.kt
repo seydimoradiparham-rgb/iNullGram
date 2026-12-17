@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -411,7 +412,7 @@ private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, o
     val keyboardPrefs = remember { context.getSharedPreferences("inull_keyboard", Context.MODE_PRIVATE) }
     var hapticsEnabled by remember { mutableStateOf(keyboardPrefs.getBoolean("haptics_enabled", true)) }
     var persianLayout by remember { mutableStateOf(keyboardPrefs.getBoolean("persian_layout", false)) }
-    Column(modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text(
             "Settings", Modifier.fillMaxWidth().statusBarsPadding().padding(18.dp),
             fontSize = 22.sp, fontWeight = FontWeight.Bold
