@@ -57,3 +57,9 @@ GitHub Actions also builds a debug APK on pushes and pull requests to `main`.
 ## License and trademarks
 
 Project code is provided for development and experimentation. Telegram and Apple names and trademarks belong to their respective owners.
+
+
+### Latest keyboard additions
+- Left/right cursor navigation controls in the keyboard footer
+- Clearable recent emoji history
+- In-app keyboard test field in Settings
