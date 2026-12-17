@@ -525,6 +525,9 @@ private fun SettingsScreen(modifier: Modifier = Modifier, choice: ThemeChoice, o
             )
             Text("Use this field to check language switching, suggestions and punctuation.",
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Tip: hold the globe key to open Android keyboard selection. Use the ‹ and › controls to move the cursor.",
+                fontSize = 12.sp, lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
                 onClick = {
