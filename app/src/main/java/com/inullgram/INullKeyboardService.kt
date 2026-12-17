@@ -3,9 +3,11 @@ package com.inullgram
 import android.content.res.Configuration
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.PictureDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.InputType
 import android.inputmethodservice.InputMethodService
@@ -215,6 +217,8 @@ class INullKeyboardService : InputMethodService() {
         val line = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
+            // Persian keys are authored in reading order: first key belongs on the right.
+            layoutDirection = if (persian) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
         val inset = when (rowIndex) {
             1 -> if (numericInput) 0 else dp(15)
@@ -674,12 +678,19 @@ class INullKeyboardService : InputMethodService() {
             val source = assets.open("icons/$name.svg").bufferedReader().use { it.readText() }
             val iconColor = if (dark) "#FFFFFF" else "#24252A"
             val themedSource = source.replace("#24252A", iconColor)
-            val picture = SVG.getFromString(themedSource).renderToPicture(dp(sizeDp), dp(sizeDp))
-            val drawable = PictureDrawable(picture).apply {
-                setBounds(0, 0, dp(sizeDp), dp(sizeDp))
-            }
+            val sizePx = dp(sizeDp).coerceAtLeast(1)
+            val picture = SVG.getFromString(themedSource).renderToPicture(sizePx, sizePx)
+
+            // PictureDrawable has no reliable intrinsic size in TextView compound slots.
+            // Rasterize at display density so Android always measures and draws the icon.
+            val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            Canvas(bitmap).drawPicture(picture)
+            val drawable = BitmapDrawable(resources, bitmap)
+            drawable.setBounds(0, 0, sizePx, sizePx)
+
             view.text = ""
-            view.setCompoundDrawables(null, drawable, null, null)
+            view.compoundDrawablePadding = dp(2)
+            view.setCompoundDrawablesWithIntrinsicBounds(null, drawable, null, null)
             view.contentDescription = name
         } catch (_: Exception) {
             // Keep the text fallback if an SVG cannot be parsed or loaded.
