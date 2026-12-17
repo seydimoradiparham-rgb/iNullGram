@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.PictureDrawable
 import android.inputmethodservice.InputMethodService
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
@@ -13,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.caverock.androidsvg.SVG
 
 class INullKeyboardService : InputMethodService() {
     private var persian = false
@@ -175,6 +177,7 @@ class INullKeyboardService : InputMethodService() {
             textSize = 29f
             gravity = Gravity.CENTER
             setTextColor(secondaryText)
+            setSvgIcon(this, "globe", 25)
             contentDescription = "Switch language"
             setOnClickListener {
                 persian = !persian
@@ -251,6 +254,11 @@ class INullKeyboardService : InputMethodService() {
         setTextColor(primaryText)
         gravity = Gravity.CENTER
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        when (label) {
+            "⇧" -> setSvgIcon(this, "shift", 23)
+            "⌫" -> setSvgIcon(this, "backspace", 22)
+            "☺" -> setSvgIcon(this, "emoji", 23)
+        }
         background = GradientDrawable().apply {
             setColor(if (special) specialBackground else keyBackground)
             cornerRadius = dp(7).toFloat()
@@ -306,6 +314,24 @@ class INullKeyboardService : InputMethodService() {
                     }
                 }
             }
+        }
+    }
+
+
+    private fun setSvgIcon(view: TextView, name: String, sizeDp: Int) {
+        try {
+            val source = assets.open("icons/$name.svg").bufferedReader().use { it.readText() }
+            val iconColor = if (dark) "#FFFFFF" else "#24252A"
+            val themedSource = source.replace("#24252A", iconColor)
+            val picture = SVG.getFromString(themedSource).renderToPicture(dp(sizeDp), dp(sizeDp))
+            val drawable = PictureDrawable(picture).apply {
+                setBounds(0, 0, dp(sizeDp), dp(sizeDp))
+            }
+            view.text = ""
+            view.setCompoundDrawables(null, drawable, null, null)
+            view.contentDescription = name
+        } catch (_: Exception) {
+            // Keep the text fallback if an SVG cannot be parsed or loaded.
         }
     }
 
