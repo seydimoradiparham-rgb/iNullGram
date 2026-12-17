@@ -381,80 +381,217 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
     }
 }
 
+private data class LocalMessage(
+    val id: Long,
+    val text: String,
+    val time: String,
+    val outgoing: Boolean = true
+)
+
+private val localChatMessages = mutableStateMapOf<String, List<LocalMessage>>()
+
 @Composable
 private fun ConversationScreen(chat: Chat, onBack: () -> Unit) {
     var draft by remember(chat.name) { mutableStateOf("") }
-    var sentMessages by remember(chat.name) { mutableStateOf(emptyList<String>()) }
+    var searchOpen by remember(chat.name) { mutableStateOf(false) }
+    var searchQuery by remember(chat.name) { mutableStateOf("") }
+    var showProfile by remember(chat.name) { mutableStateOf(false) }
+    var showMore by remember { mutableStateOf(false) }
+    var showAttach by remember { mutableStateOf(false) }
+    val messages = localChatMessages[chat.name] ?: emptyList()
+    val visibleMessages = remember(messages, searchQuery) {
+        if (searchQuery.isBlank()) messages else messages.filter {
+            it.text.contains(searchQuery, ignoreCase = true)
+        }
+    }
+
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("‹  Chats", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onBack() })
-            Spacer(Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(chat.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 29.sp,
+                modifier = Modifier.clickable { onBack() }.padding(horizontal = 7.dp))
+            Box(Modifier.size(38.dp).clip(CircleShape).background(chat.tint),
+                contentAlignment = Alignment.Center) {
+                Text(chat.initials, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f).clickable { showProfile = true }) {
+                Text(chat.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
                 Text("last seen recently", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.weight(1f))
-            Icon(Icons.Default.Call, null, tint = MaterialTheme.colorScheme.primary)
-        }
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp),
-            reverseLayout = true,
-            contentPadding = PaddingValues(vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(sentMessages.reversed()) { message ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Box(
-                        Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(18.dp))
-                            .background(Color(0xFF248BDA)).padding(horizontal = 13.dp, vertical = 9.dp)
-                    ) {
-                        Text(message, color = Color.White, fontSize = 15.sp)
-                    }
+            IconButton(onClick = { searchOpen = !searchOpen; searchQuery = "" }) {
+                Icon(Icons.Default.Search, contentDescription = "Search in chat",
+                    tint = MaterialTheme.colorScheme.primary)
+            }
+            Box {
+                IconButton(onClick = { showMore = true }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "More",
+                        tint = MaterialTheme.colorScheme.primary)
+                }
+                DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Contact info") },
+                        leadingIcon = { Icon(Icons.Default.Person, null) },
+                        onClick = { showMore = false; showProfile = true }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Clear local chat") },
+                        leadingIcon = { Icon(Icons.Default.DeleteOutline, null) },
+                        onClick = { localChatMessages[chat.name] = emptyList(); showMore = false }
+                    )
                 }
             }
-            item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text("This is a local preview. Telegram sync is not connected yet.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        }
+        if (searchOpen) {
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 14.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = searchQuery, onValueChange = { searchQuery = it },
+                    modifier = Modifier.weight(1f), singleLine = true,
+                    placeholder = { Text("Search messages") },
+                    shape = RoundedCornerShape(18.dp)
+                )
+                IconButton(onClick = { searchOpen = false; searchQuery = "" }) {
+                    Icon(Icons.Default.Close, contentDescription = "Close search")
+                }
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (visibleMessages.isEmpty()) {
+                Column(Modifier.align(Alignment.Center).padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(if (searchQuery.isBlank()) Icons.Default.Forum else Icons.Default.SearchOff,
+                        contentDescription = null, modifier = Modifier.size(38.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(10.dp))
+                    Text(if (searchQuery.isBlank()) "No messages yet" else "No matching messages",
+                        fontWeight = FontWeight.SemiBold)
+                    Text(if (searchQuery.isBlank()) "Send a message to start this local conversation."
+                        else "Try another word or phrase.",
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 13.dp),
+                    reverseLayout = true,
+                    contentPadding = PaddingValues(vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    items(visibleMessages.reversed(), key = { it.id }) { message ->
+                        Row(Modifier.fillMaxWidth(),
+                            horizontalArrangement = if (message.outgoing) Arrangement.End else Arrangement.Start) {
+                            Column(
+                                Modifier.widthIn(max = 300.dp)
+                                    .clip(RoundedCornerShape(
+                                        topStart = 17.dp, topEnd = 17.dp,
+                                        bottomStart = if (message.outgoing) 17.dp else 5.dp,
+                                        bottomEnd = if (message.outgoing) 5.dp else 17.dp
+                                    ))
+                                    .background(if (message.outgoing) Color(0xFF248BDA)
+                                        else MaterialTheme.colorScheme.surfaceVariant)
+                                    .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 5.dp)
+                            ) {
+                                Text(message.text,
+                                    color = if (message.outgoing) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 15.sp, lineHeight = 20.sp)
+                                Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(message.time, fontSize = 10.sp,
+                                        color = if (message.outgoing) Color.White.copy(alpha = .75f)
+                                        else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (message.outgoing) {
+                                        Spacer(Modifier.width(4.dp))
+                                        Icon(Icons.Default.DoneAll, contentDescription = "Local sent",
+                                            modifier = Modifier.size(13.dp), tint = Color.White.copy(alpha = .8f))
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
         Row(
             Modifier.fillMaxWidth().navigationBarsPadding().background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 8.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.Bottom
         ) {
-            Icon(Icons.Default.AttachFile, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(8.dp))
+            Box {
+                IconButton(onClick = { showAttach = true }) {
+                    Icon(Icons.Default.AddCircleOutline, contentDescription = "Attachments",
+                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                }
+                DropdownMenu(expanded = showAttach, onDismissRequest = { showAttach = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Photo / video") }, leadingIcon = { Icon(Icons.Default.Image, null) },
+                        onClick = { showAttach = false }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("File") }, leadingIcon = { Icon(Icons.Default.InsertDriveFile, null) },
+                        onClick = { showAttach = false }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Location") }, leadingIcon = { Icon(Icons.Default.LocationOn, null) },
+                        onClick = { showAttach = false }
+                    )
+                }
+            }
             OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it },
                 placeholder = { Text("Message") },
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(22.dp),
-                singleLine = true
+                maxLines = 5,
+                minLines = 1
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(5.dp))
             IconButton(
                 onClick = {
                     if (draft.isNotBlank()) {
-                        sentMessages = sentMessages + draft.trim()
+                        val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+                        localChatMessages[chat.name] = messages + LocalMessage(
+                            id = System.currentTimeMillis(), text = draft.trim(), time = now
+                        )
                         draft = ""
                     }
                 },
                 enabled = draft.isNotBlank()
             ) {
-                Icon(
-                    if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send,
-                    contentDescription = "Send",
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send,
+                    contentDescription = if (draft.isBlank()) "Voice message preview" else "Send",
+                    tint = MaterialTheme.colorScheme.primary)
             }
         }
+        Text("Local preview · Messages are stored only in this app session",
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                .padding(start = 16.dp, end = 16.dp, bottom = 5.dp),
+            fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+
+    if (showProfile) {
+        AlertDialog(
+            onDismissRequest = { showProfile = false },
+            confirmButton = { TextButton(onClick = { showProfile = false }) { Text("Done") } },
+            icon = {
+                Box(Modifier.size(64.dp).clip(CircleShape).background(chat.tint),
+                    contentAlignment = Alignment.Center) {
+                    Text(chat.initials, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                }
+            },
+            title = { Text(chat.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("last seen recently", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    HorizontalDivider()
+                    Text("Chat details", fontWeight = FontWeight.SemiBold)
+                    Text("This is a local contact preview. Telegram profile data is not connected.",
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        )
     }
 }
 
