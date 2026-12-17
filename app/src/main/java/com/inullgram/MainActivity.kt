@@ -46,7 +46,7 @@ private data class Chat(
 
 private val demoChats = listOf(
     Chat("Saved Messages", "Your personal cloud storage", "21:04", initials = "↗", tint = Color(0xFF4C9CE8)),
-    Chat("Telegram", "Login code: 48291", "20:58", initials = "T", tint = Color(0xFF299BD6)),
+    Chat("Telegram", "Telegram service preview", "20:58", initials = "T", tint = Color(0xFF299BD6)),
     Chat("Design Team", "Mina: The new mockup is ready", "20:42", 3, "DT", Color(0xFF8B78D6)),
     Chat("Alex Morgan", "Sent a photo", "19:31", initials = "A", tint = Color(0xFFE49A70)),
     Chat("iNullGram Updates", "Welcome to the first build!", "18:12", 1, "iN", Color(0xFF4DAA91)),
@@ -433,8 +433,11 @@ private fun ContactsScreen(modifier: Modifier = Modifier) {
     var query by remember { mutableStateOf("") }
     val contacts = remember(query) { demoContacts.filter { it.name.contains(query, ignoreCase = true) } }
     Column(modifier.fillMaxSize()) {
-        Text("Contacts", Modifier.fillMaxWidth().statusBarsPadding().padding(18.dp),
-            fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Text("Contacts", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Sample contacts · Telegram not connected", fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth()
             .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
