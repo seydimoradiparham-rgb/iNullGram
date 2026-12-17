@@ -231,6 +231,7 @@ private fun ChatsScreen(modifier: Modifier = Modifier, onChat: (Chat) -> Unit) {
 
 @Composable
 private fun INullDynamicIsland() {
+    val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     val islandWidth by androidx.compose.animation.core.animateDpAsState(
         targetValue = if (expanded) 226.dp else 112.dp,
@@ -265,9 +266,18 @@ private fun INullDynamicIsland() {
                 Column(Modifier.weight(1f)) {
                     Text("iNullGram", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text("Keyboard ready  ·  Android", color = Color(0xFFB8BBC2), fontSize = 9.sp)
+                    Text("Tap keyboard icon to switch", color = Color(0xFF8E929B), fontSize = 8.sp)
                 }
-                Icon(Icons.Default.Keyboard, contentDescription = "Keyboard",
-                    tint = Color.White, modifier = Modifier.size(18.dp))
+                IconButton(
+                    onClick = {
+                        val manager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                        manager.showInputMethodPicker()
+                    },
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(Icons.Default.Keyboard, contentDescription = "Switch keyboard",
+                        tint = Color.White, modifier = Modifier.size(18.dp))
+                }
             }
         } else {
             Row(
