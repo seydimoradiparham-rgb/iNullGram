@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.view.Gravity
+import android.view.inputmethod.EditorInfo
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
@@ -258,6 +259,14 @@ class INullKeyboardService : InputMethodService() {
         elevation = dp(if (special) 0 else 1).toFloat()
         isHapticFeedbackEnabled = true
 
+        if (label == "⌫") {
+            setOnLongClickListener {
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                deletePreviousWord()
+                true
+            }
+        }
+
         setOnClickListener {
             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             when (label) {
@@ -302,8 +311,36 @@ class INullKeyboardService : InputMethodService() {
 
     private fun sendEnter() {
         val connection = currentInputConnection ?: return
-        connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-        connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+        val action = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION)
+            ?: EditorInfo.IME_ACTION_UNSPECIFIED
+
+        if (action != EditorInfo.IME_ACTION_UNSPECIFIED &&
+            action != EditorInfo.IME_ACTION_NONE
+        ) {
+            connection.performEditorAction(action)
+        } else {
+            connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+            connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+        }
+    }
+
+    private fun deletePreviousWord() {
+        val connection = currentInputConnection ?: return
+        val beforeCursor = connection.getTextBeforeCursor(100, 0)?.toString().orEmpty()
+        if (beforeCursor.isEmpty()) return
+
+        var deleteCount = 0
+        var index = beforeCursor.length - 1
+        while (index >= 0 && beforeCursor[index].isWhitespace()) {
+            deleteCount++
+            index--
+        }
+        while (index >= 0 && !beforeCursor[index].isWhitespace()) {
+            deleteCount++
+            index--
+        }
+        if (deleteCount == 0) deleteCount = 1
+        connection.deleteSurroundingText(deleteCount, 0)
     }
 
     private fun refreshKeyboard() {
