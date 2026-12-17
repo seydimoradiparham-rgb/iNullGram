@@ -14,6 +14,7 @@ import android.graphics.drawable.GradientDrawable
 class INullKeyboardService : InputMethodService() {
     private var persian = false
     private var shifted = false
+    private var symbols = false
 
     override fun onCreateInputView(): View = buildKeyboard()
 
@@ -23,7 +24,12 @@ class INullKeyboardService : InputMethodService() {
             setPadding(5, 8, 5, 8)
             setBackgroundColor(Color.rgb(224, 228, 234))
         }
-        val rows = if (persian) listOf(
+        val rows = if (symbols) listOf(
+            "1 2 3 4 5 6 7 8 9 0",
+            "@ # $ % & - + ( ) /",
+            "ABC * : ; ! ? ⌫",
+            "🌐 ، ␠ . ↵"
+        ) else if (persian) listOf(
             "ض ص ث ق ف غ ع ه خ ح ج چ",
             "ش س ی ب ل ا ت ن م ک گ",
             "ظ ط ز ر ذ د ئ و پ",
@@ -64,7 +70,8 @@ class INullKeyboardService : InputMethodService() {
                 "⌫" -> currentInputConnection?.deleteSurroundingText(1, 0)
                 "↵" -> currentInputConnection?.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER))
                 "␠" -> currentInputConnection?.commitText(" ", 1)
-                "?123", "۱۲۳" -> currentInputConnection?.commitText("123", 1)
+                "?123", "۱۲۳" -> { symbols = !symbols; setInputView(buildKeyboard()) }
+                "ABC" -> { symbols = false; setInputView(buildKeyboard()) }
                 ",", "،", "." -> currentInputConnection?.commitText(label, 1)
                 else -> currentInputConnection?.commitText(if (shifted) label.uppercase() else label, 1)
             }
