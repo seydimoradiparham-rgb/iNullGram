@@ -290,6 +290,7 @@ class INullKeyboardService : InputMethodService() {
             "⇧" -> setSvgIcon(this, "shift", 23)
             "⌫" -> setSvgIcon(this, "backspace", 22)
             "☺" -> setSvgIcon(this, "emoji", 23)
+            "return" -> setSvgIcon(this, "return", 21)
         }
         background = GradientDrawable().apply {
             setColor(if (special) specialBackground else keyBackground)
