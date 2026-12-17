@@ -80,8 +80,8 @@ class INullKeyboardService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        capsLock = false
-        shifted = shouldAutoCapitalize(info)
+        capsLock = (info.inputType and InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) != 0
+        shifted = capsLock || shouldAutoCapitalize(info)
         emojiMode = false
         setInputView(buildKeyboard())
     }
